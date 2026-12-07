@@ -1,1273 +1,1837 @@
 <!DOCTYPE html>
-<html lang="bn" class="light">
+<html lang="bn">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ম্যানেজমেন্ট ড্যাশবোর্ড ও রিপোর্ট সিস্টেম</title>
+    <title>ফিল্ড ডাটা ম্যানেজমেন্ট সিস্টেম / Field Data Management System</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
 
-    <!-- Bengali Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
-
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Firebase App & Realtime Database CDN -->
-    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
-    <!-- html2canvas for Screenshot & PDF -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <!-- SheetJS for Excel Download -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <!-- jsPDF for PDF Download -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
     <style>
-        /* Force Light Background */
-        html, body {
-            background-color: #f8fafc !important;
-            color: #0f172a !important;
+        :root {
+            --primary-bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --officer-color: #4f46e5;
+            --point-color: #10b981;
+            --price-color: #8b5cf6;
+            --tada-color: #d97706; /* TA/DA Section Color */
+            --grid-border: #94a3b8;
+            --table-header-bg: #2d3748;
         }
 
-        /* Bengali Font Settings */
-        * {
-            font-family: 'Noto Sans Bengali', 'Hind Siliguri', sans-serif !important;
-            font-variant-ligatures: normal !important;
-            font-feature-settings: "liga" 1, "clig" 1, "calt" 1, "mset" 1 !important;
-            text-rendering: optimizeLegibility !important;
-            -webkit-font-smoothing: antialiased !important;
-            -moz-osx-font-smoothing: grayscale !important;
+        body {
+            font-family: 'Noto Sans Bengali', 'Inter', sans-serif;
+            background-color: var(--primary-bg);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
         }
 
-        #master-report-zone, #table-only-container, .custom-report-table {
-            background-color: #ffffff !important;
-        }
-
-        .custom-report-table {
-            border-collapse: separate !important;
-            border-spacing: 0;
+        .container {
             width: 100%;
-            border: 2px solid #000000;
+            max-width: 100%;
+            margin: 0;
+            background: var(--card-bg);
+            padding: 15px 0 0 0;
         }
 
-        .custom-report-table th {
-            background-color: #0d9488 !important;
-            color: #ffffff !important;
-            border-bottom: 2px solid #0f172a;
-            border-top: 1.5px solid #0f172a;
-            border-left: 1px solid #64748b;
-            border-right: 1px solid #64748b;
+        .header-title, .control-bar, .tab-container, .form-card, .zoom-control-bar, .view-mode-bar, .active-column-panel, .global-discount-bar {
+            margin-left: 12px;
+            margin-right: 12px;
+        }
+
+        .header-title {
             text-align: center;
-            padding: 10px 6px;
+            font-size: 24px;
             font-weight: 700;
-            font-size: 13px;
-            vertical-align: middle !important;
-            position: relative;
+            margin-bottom: 15px;
+            color: #1e293b;
         }
 
-        .hdr-text {
-            position: relative;
-            z-index: 10 !important;
-            display: inline-block;
-            color: #ffffff !important;
-            font-weight: 700;
-            white-space: nowrap;
+        .control-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            background: #e2e8f0;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            border: 1px solid #cbd5e1;
+            flex-wrap: wrap;
+        }
+        .control-bar label { font-size: 14px; font-weight: 700; color: #1e293b; }
+        .control-bar input[type="month"], .control-bar select {
+            padding: 6px 12px; font-size: 14px; font-weight: 700;
+            border: 1px solid #94a3b8; border-radius: 4px; color: #1e293b; cursor: pointer; background: white;
         }
 
-        /* সাধারণ সেল বর্ডার */
-        .custom-report-table td {
-            border-bottom: 1.5px solid #64748b !important;
-            border-left: 1px solid #94a3b8 !important;
-            border-right: 1px solid #94a3b8 !important;
-            padding: 8px 6px;
-            text-align: center;
-            font-size: 13px;
-            color: #0f172a;
-            font-weight: 600;
-        }
+        .tab-container { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab-btn { flex: 1; min-width: 150px; padding: 12px; font-size: 15px; font-weight: 700; color: white; border: none; border-radius: 6px; cursor: pointer; transition: opacity 0.2s; }
+        
+        .tab-btn-officer { background-color: var(--officer-color); }
+        .tab-btn-point { background-color: var(--point-color); }
+        .tab-btn-price { background-color: var(--price-color); }
+        .tab-btn-tada { background-color: var(--tada-color); }
+        
+        .tab-btn-lighting { background-color: #f59e0b; }
+        .tab-btn-accessories { background-color: #ec4899; }
+        .tab-btn-fan { background-color: #0ea5e9; }
+        .tab-btn-solar { background-color: #14b8a6; }
 
-        /* 🔄 ডিভাইডার বর্ডার */
-        .custom-report-table th.col-grp-start,
-        .custom-report-table td.col-grp-start {
-            border-left: 3px solid #000000 !important;
-        }
+        .tab-btn:hover { opacity: 0.9; }
+        .tab-btn.inactive { opacity: 0.4; }
 
-        .custom-report-table th.col-grp-end,
-        .custom-report-table td.col-grp-end {
-            border-right: 3px solid #000000 !important;
-        }
+        .data-section { display: none; }
 
-        .custom-report-table th.main-hdr-bg {
-            background-color: #0f766e !important;
-        }
+        .form-card { background: #ffffff; padding: 20px; border-radius: 6px; border: 1px solid #cbd5e1; margin-bottom: 20px; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 15px; }
+        .form-group { display: flex; flex-direction: column; }
+        .form-group label { font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+        .form-group input, .form-group select { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 4px; font-family: inherit; }
+        .submit-btn { padding: 10px; border: none; border-radius: 4px; font-weight: 700; color: white; cursor: pointer; width: 100%; }
 
-        /* Highlight Logic */
-        .custom-report-table td.cell-green-achieved {
-            background-color: #16a34a !important;
-            color: #ffffff !important;
-            font-weight: 700 !important;
-        }
-        .custom-report-table td.cell-green-light {
-            background-color: #dcfce7 !important;
-            color: #14532d !important;
-            font-weight: 700 !important;
-        }
-        .custom-report-table td.cell-yellow-alert {
-            background-color: #fef08a !important;
-            color: #713f12 !important;
-            font-weight: 700 !important;
-        }
-        .custom-report-table td.cell-red-soft {
-            background-color: #fee2e2 !important;
-            color: #991b1b !important;
-            font-weight: 700 !important;
-        }
-        .custom-report-table td.cell-red-alert {
-            background-color: #dc2626 !important;
-            color: #ffffff !important;
-            font-weight: 700 !important;
-        }
+        .zoom-control-bar { display: flex; align-items: center; gap: 10px; background: #f1f5f9; padding: 10px; border-radius: 6px; border: 1px solid #cbd5e1; margin-bottom: 12px; font-size: 14px; font-weight: bold; }
+        .zoom-btn { background-color: #475569; color: white; border: none; padding: 6px 12px; font-size: 13px; font-weight: bold; border-radius: 4px; cursor: pointer; }
+        .zoom-btn:hover { background-color: #334155; }
+        .excel-btn { margin-left: auto; background-color: #10b981; }
+        .excel-btn:hover { background-color: #059669; }
+        .screenshot-btn { background-color: #0284c7; }
+        .screenshot-btn:hover { background-color: #0369a1; }
 
-        .col-hidden {
-            display: none !important;
-        }
-        .col-action {
-            display: none !important;
-        }
+        .view-mode-bar { display: flex; align-items: center; gap: 8px; background: #e2e8f0; padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd5e1; margin-bottom: 12px; flex-wrap: wrap; }
+        .view-mode-bar span { font-size: 14px; font-weight: 700; color: #334155; }
+        .view-btn { background: #ffffff; color: #475569; border: 1px solid #cbd5e1; padding: 6px 12px; font-size: 13px; font-weight: 700; border-radius: 4px; cursor: pointer; transition: all 0.2s; }
+        .view-btn.active { background: #1e293b; color: #ffffff; border-color: #1e293b; }
+
+        .active-column-panel { background: #f8fafc; border: 1px solid #cbd5e1; padding: 12px; border-radius: 6px; margin-bottom: 15px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .panel-title { font-size: 14px; font-weight: 700; color: #334155; }
+        .column-checkbox-label { display: inline-flex; align-items: center; gap: 6px; background: #e2e8f0; padding: 4px 10px; border-radius: 4px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid #cbd5e1; user-select: none; }
+        .column-checkbox-label input { width: 15px; height: 15px; cursor: pointer; }
+
+        .table-title-banner { background: #334155; color: #ffffff; padding: 10px 15px; font-weight: 700; font-size: 15px; border-top: 1px solid var(--grid-border); margin-top: 25px; }
+        .table-outer-wrapper { overflow-x: auto; border-bottom: 1px solid var(--grid-border); width: 100%; margin-bottom: 10px; }
+        
+        .zoom-container { width: 100%; background: white; }
+
+        table { width: 100%; border-collapse: collapse; background: white; }
+        th, td { border: 1px solid var(--grid-border); padding: 10px 8px; text-align: center; font-size: 14px; font-weight: 500; }
+        th { background-color: #f1f5f9; color: #1e293b; font-weight: 700; }
+        tfoot th { background-color: #e2e8f0; font-weight: 800; color: #0f172a; border-top: 2px solid #94a3b8; }
+
+        .col-fixed-no { width: 35px !important; min-width: 35px !important; padding: 10px 4px !important; }
+        .col-fixed-name { width: 140px !important; min-width: 140px !important; text-align: left !important; white-space: normal !important; word-break: break-word; padding-left: 10px !important; }
+
+        tbody tr:nth-child(even) { background-color: #f8fafc; }
+        tbody tr:hover { background-color: #f1f5f9; }
+
+        .amount-td { font-weight: 700; color: #1e293b; }
+
+        .action-btn { padding: 3px 8px; border: 1px solid #cbd5e1; border-radius: 4px; cursor: pointer; font-size: 12px; background: #fff; font-weight: bold; }
+        .action-btn:hover { background: #e2e8f0; }
+
+        table.hide-target .col-target { display: none !important; }
+        table.hide-achieve .col-achieve { display: none !important; }
+        table.hide-gap .col-gap { display: none !important; }
+        table.hide-pdue .col-pdue { display: none !important; }
+        table.hide-coll .col-coll { display: none !important; }
+        table.hide-cdue .col-cdue { display: none !important; }
+        table.hide-action .col-action { display: none !important; }
+        table.hide-disc .col-disc { display: none !important; }
+        .hide-for-export .col-action { display: none !important; }
+
+        .category-container { margin-top: 10px; padding: 12px; border: 1px solid #cbd5e1; border-radius: 6px; background-color: #f1f5f9; }
+        .category-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-top: 10px; }
+        .category-card { padding: 12px 45px 12px 12px; background: #fff; border: 1px solid #cbd5e1; border-radius: 4px; font-weight: 700; text-align: center; cursor: pointer; transition: all 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.05); position: relative; }
+        .category-card:hover { border-color: var(--price-color); background: #fdfa9f; }
+        .category-card.active { background: var(--price-color); color: white; border-color: var(--price-color); }
+        .category-delete-btn { position: absolute; top: 2px; right: 5px; color: #ef4444; font-size: 14px; background: none; border: none; cursor: pointer; font-weight: bold; }
+        .category-delete-btn:hover { color: #b91c1c; }
+        .category-edit-btn { position: absolute; top: 2px; right: 25px; color: #3b82f6; font-size: 14px; background: none; border: none; cursor: pointer; font-weight: bold; }
+        .category-edit-btn:hover { color: #1d4ed8; }
+        
+        .global-discount-bar { background: #f0fdf4; padding: 12px; border-radius: 6px; border: 1px solid #bbf7d0; margin-bottom: 15px; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .global-discount-input { width: 80px; padding: 6px 10px; text-align: center; border: 1px solid #cbd5e1; border-radius: 4px; font-weight: bold; font-size: 15px; }
+
+        /* Quick Collection Form Card */
+        .quick-coll-card { background: #f0fdf4; border-top: 4px solid #059669; padding: 20px; border-radius: 6px; border-left: 1px solid #cbd5e1; border-right: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1; margin-bottom: 20px; }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+<body>
 
-    <!-- Header / Navbar -->
-    <header class="bg-teal-700 text-white shadow-md sticky top-0 z-50">
-        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-4">
-            <div class="flex items-center space-x-3">
-                <h1 class="text-xl font-bold">ফিল্ড অফিসার ম্যানেজমেন্ট ড্যাশবোর্ড</h1>
-                <!-- 👁️ পেজ ওপেন কাউন্টার ব্যাজ -->
-                <div class="bg-teal-900/80 border border-teal-400 px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 shadow-inner">
-                    <span class="text-teal-200">👁️ মোট ভিজিট:</span>
-                    <span id="page-visit-count" class="text-amber-300 font-bold text-sm">০</span>
-                </div>
-            </div>
-            
-            <div class="flex items-center space-x-2 flex-wrap">
-                <button onclick="setReportMode('monthly')" id="btn-mode-monthly" class="bg-teal-900 border border-teal-500 text-white px-3 py-1.5 rounded-lg text-sm font-semibold transition">
-                    মাসিক ভিউ
-                </button>
-                <button onclick="setReportMode('daily')" id="btn-mode-daily" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-lg text-sm font-semibold transition">
-                    দৈনিক ভিউ
-                </button>
-                <button onclick="setReportMode('both')" id="btn-mode-both" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-sm font-semibold transition">
-                    একসাথে দেখুন (মাসিক + দৈনিক)
-                </button>
+<div class="container">
+    <div id="main-title" class="header-title">ফিল্ড ডাটা ম্যানেজমেন্ট সিস্টেম</div>
 
-                <div id="container-month-select" class="flex items-center space-x-2 bg-teal-800 px-3 py-1.5 rounded-lg">
-                    <label for="global-month" class="text-sm font-medium">মাস:</label>
-                    <input type="month" id="global-month" class="bg-white text-slate-800 px-2 py-1 rounded text-sm focus:outline-none">
-                </div>
-
-                <div id="container-date-select" class="hidden flex items-center space-x-2 bg-teal-800 px-3 py-1.5 rounded-lg">
-                    <label for="global-date" class="text-sm font-medium">তারিখ:</label>
-                    <input type="date" id="global-date" class="bg-white text-slate-800 px-2 py-1 rounded text-sm focus:outline-none">
-                </div>
-            </div>
+    <div class="control-bar">
+        <div>
+            <label id="lbl-month-picker" for="month-picker">রিপোর্টিং মাস নির্বাচন করুন: </label>
+            <input type="month" id="month-picker" onchange="changeMonth(this.value)">
         </div>
-    </header>
-
-    <!-- Main Container -->
-    <main class="max-w-7xl mx-auto px-4 py-6 flex-grow w-full space-y-8">
-
-        <!-- Legend Bar -->
-        <div class="bg-white p-3 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
-            <span class="text-slate-700 font-bold">🎯 এসিভমেন্ট কালার গাইড:</span>
-            <div class="flex flex-wrap items-center gap-3">
-                <span class="px-2.5 py-1 rounded bg-emerald-600 text-white">১০০%+ (অ্যাচিভড) / রিটেইল ৬০%+</span>
-                <span class="px-2.5 py-1 rounded bg-green-100 text-green-900 border border-green-300">৯০% - ৯৯% (উত্তম) / রিটেইল ৫০%</span>
-                <span class="px-2.5 py-1 rounded bg-yellow-200 text-yellow-900 border border-yellow-300">৮০% - ৮৯% (সতর্কতা) / রিটেইল ৪০%</span>
-                <span class="px-2.5 py-1 rounded bg-red-100 text-red-900 border border-red-300">< ৮০% (নিম্ন) / রিটেইল < ৪০%</span>
-            </div>
+        <div>
+            <label id="lbl-lang-picker" for="lang-picker">Language: </label>
+            <select id="lang-picker" onchange="switchLanguage(this.value)">
+                <option value="bn" selected>বাংলা (BN)</option>
+                <option value="en">English (EN)</option>
+            </select>
         </div>
+    </div>
 
-        <!-- Input Section -->
-        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-            <h3 id="form-title" class="text-lg font-bold text-teal-700 mb-4">ফিল্ড অফিসার তথ্য যোগ / আপডেট করুন</h3>
-            <form id="officer-form" onsubmit="saveOfficerData(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="tab-container">
+        <button id="btn-tab-officer" class="tab-btn tab-btn-officer" onclick="switchSection('officer')">ফিল্ড অফিসার সেকশন</button>
+        <button id="btn-tab-point" class="tab-btn tab-btn-point inactive" onclick="switchSection('point')">ডিলার পয়েন্ট সেকশন</button>
+        <button id="btn-tab-price" class="tab-btn tab-btn-price inactive" onclick="switchSection('price-list')">প্রোডাক্ট প্রাইস লিস্ট</button>
+        <button id="btn-tab-tada" class="tab-btn tab-btn-tada inactive" onclick="switchSection('tada')">TA/DA ম্যানেজমেন্ট</button>
+    </div>
+
+    <div id="section-officer" class="data-section" style="display: block;">
+        <div class="form-card" style="border-top: 4px solid var(--officer-color);">
+            <h4 id="officer-form-title" style="margin:0 0 15px 0; color: var(--officer-color);">নতুন অফিসার যোগ করুন</h4>
+            <form id="officer-form" onsubmit="saveOfficer(event)">
                 <input type="hidden" id="officer-id">
-                
-                <div class="col-span-full">
-                    <label class="block text-sm font-medium mb-1">ফিল্ড অফিসারের নাম</label>
-                    <input type="text" id="officer-name" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" placeholder="নাম লিখুন">
+                <div class="form-grid">
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label id="lbl-off-name">অফিসারের নাম: *</label>
+                        <input type="text" id="officer-name" required placeholder="নাম লিখুন">
+                    </div>
+                    <div class="form-group"><label id="lbl-off-ft">ফ্যান টার্গেট (টাকা):</label><input type="number" id="officer-fan-target"></div>
+                    <div class="form-group"><label id="lbl-off-fa">ফ্যান অর্জন (টাকা):</label><input type="number" id="officer-fan-achieve"></div>
+                    <div class="form-group"><label id="lbl-off-rt">রেগুলার টার্গেট (টাকা):</label><input type="number" id="officer-reg-target"></div>
+                    <div class="form-group"><label id="lbl-off-ra">রেগুলার অর্জন (টাকা):</label><input type="number" id="officer-reg-achieve"></div>
+                </div>
+                <button type="submit" id="officer-submit-btn" class="submit-btn" style="background: var(--officer-color);">সংরক্ষণ করুন</button>
+            </form>
+        </div>
+
+        <div class="zoom-control-bar">
+            <span class="txt-zoom-size">টেবিল সাইজ:</span>
+            <button class="zoom-btn btn-zoom-out" onclick="zoomTable('officer-zoom-zone', -0.1)">[-] জুম আউট</button>
+            <span id="officer-zoom-text">100%</span>
+            <button class="zoom-btn btn-zoom-in" onclick="zoomTable('officer-zoom-zone', 0.1)">[+] জুম ইন</button>
+            <button class="zoom-btn btn-zoom-reset" style="background:#64748b;" onclick="zoomReset('officer-zoom-zone')">রিসেট</button>
+            <button class="zoom-btn excel-btn btn-export-excel" onclick="exportActiveViewToExcel('officer', 'Officer_Report')">এক্সেল ডাউনলোড</button>
+            <button class="zoom-btn screenshot-btn btn-save-img" onclick="takeTableScreenshot('officer-zoom-zone', 'Officer_Report')">ছবি সেভ</button>
+        </div>
+
+        <div class="view-mode-bar">
+            <span class="txt-table-view">টেবিল ভিউ:</span>
+            <button id="view-sep-officer" class="view-btn active btn-view-sep" onclick="setViewMode('officer', 'separate')">আলাদা ক্যাটাগরি</button>
+            <button id="view-sum-officer" class="view-btn btn-view-sum" onclick="setViewMode('officer', 'sum')">মোট যোগফল রিপোর্ট</button>
+            <button id="view-comb-officer" class="view-btn btn-view-comb" onclick="setViewMode('officer', 'combined')">বিস্তারিত একত্রিত রিপোর্ট</button>
+        </div>
+
+        <div id="panel-officer" class="active-column-panel">
+            <span class="panel-title txt-active-col">অ্যাক্টিভ কলাম:</span>
+            <label class="column-checkbox-label"><input type="checkbox" id="chk-off-target" checked onchange="toggleColumn('section-officer', 'target', this)"> <span class="lbl-col-target">টার্গেট</span></label>
+            <label class="column-checkbox-label"><input type="checkbox" id="chk-off-achieve" checked onchange="toggleColumn('section-officer', 'achieve', this)"> <span class="lbl-col-achieve">অর্জন</span></label>
+            <label class="column-checkbox-label"><input type="checkbox" id="chk-off-gap" checked onchange="toggleColumn('section-officer', 'gap', this)"> <span class="lbl-col-gap">গ্যাপ কত</span></label>
+            <label class="column-checkbox-label" style="background:#fee2e2;"><input type="checkbox" id="chk-off-action" checked onchange="toggleColumn('section-officer', 'action', this)"> <span class="lbl-col-action">অ্যাকশন</span></label>
+        </div>
+
+        <div id="officer-zoom-zone" class="zoom-container">
+            <div id="officer-separate-wrapper">
+                <div id="banner-off-fan" class="table-title-banner" style="background:#3b82f6;">ফ্যান ক্যাটাগরি (অফিসার রিপোর্ট)</div>
+                <div class="table-outer-wrapper">
+                    <table id="tbl-off-fan">
+                        <thead>
+                            <tr>
+                                <th class="col-fixed-no class-sl">নং</th>
+                                <th class="col-fixed-name class-off-name">অফিসারের নাম</th>
+                                <th class="col-target th-off-ft" style="color:#2563eb;">ফ্যান টার্গেট</th>
+                                <th class="col-achieve th-off-fa" style="color:#10b981;">ফ্যান অর্জন</th>
+                                <th class="col-gap class-gap" style="color:#d97706;">গ্যাপ কত</th>
+                                <th class="col-action class-action" style="width:110px;">অ্যাকশন</th>
+                            </tr>
+                        </thead>
+                        <tbody id="officer-fan-body"></tbody>
+                        <tfoot id="officer-fan-foot"></tfoot>
+                    </table>
                 </div>
 
-                <!-- Monthly Regular & Fan Value Inputs -->
-                <div id="container-reg-val-target">
-                    <label class="block text-sm font-medium mb-1">রেগুলার টার্গেট</label>
-                    <input type="number" step="any" id="reg-value-target" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" placeholder="০">
+                <div id="banner-off-reg" class="table-title-banner" style="background:#6366f1;">রেগুলার ক্যাটাগরি (অফিসার রিপোর্ট)</div>
+                <div class="table-outer-wrapper">
+                    <table id="tbl-off-reg">
+                        <thead>
+                            <tr>
+                                <th class="col-fixed-no class-sl">নং</th>
+                                <th class="col-fixed-name class-off-name">অফিসারের নাম</th>
+                                <th class="col-target th-off-rt" style="color:#2563eb;">রেগুলার টার্গেট</th>
+                                <th class="col-achieve th-off-ra" style="color:#10b981;">রেগুলার অর্জন</th>
+                                <th class="col-gap class-gap" style="color:#d97706;">গ্যাপ কত</th>
+                                <th class="col-action class-action" style="width:110px;">অ্যাকশন</th>
+                            </tr>
+                        </thead>
+                        <tbody id="officer-reg-body"></tbody>
+                        <tfoot id="officer-reg-foot"></tfoot>
+                    </table>
                 </div>
-                <div id="container-reg-val-achieve">
-                    <label class="block text-sm font-medium mb-1">রেগুলার অর্জন</label>
-                    <input type="number" step="any" id="reg-value-achieve" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" placeholder="০">
-                </div>
+            </div>
 
-                <div id="container-fan-val-target">
-                    <label class="block text-sm font-medium mb-1 text-teal-800">ফ্যান টার্গেট</label>
-                    <input type="number" step="any" id="fan-value-target" class="w-full border border-teal-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none bg-teal-50/20" placeholder="০">
+            <div id="officer-sum-wrapper" style="display: none;">
+                <div id="banner-off-sum" class="table-title-banner" style="background:#0284c7;">মোট যোগফল রিপোর্ট (ফ্যান + রেগুলার একত্রে)</div>
+                <div class="table-outer-wrapper">
+                    <table id="tbl-off-sum">
+                        <thead>
+                            <tr>
+                                <th class="col-fixed-no class-sl">নং</th>
+                                <th class="col-fixed-name class-off-name">অফিসারের নাম</th>
+                                <th class="col-target class-tot-target" style="color:#2563eb;">মোট টার্গেট</th>
+                                <th class="col-achieve class-tot-achieve" style="color:#10b981;">মোট অর্জন</th>
+                                <th class="col-gap class-tot-gap" style="color:#ea580c;">মোট গ্যাপ</th>
+                                <th class="col-action class-action" style="width:110px;">অ্যাকশন</th>
+                            </tr>
+                        </thead>
+                        <tbody id="officer-sum-body"></tbody>
+                        <tfoot id="officer-sum-foot"></tfoot>
+                    </table>
                 </div>
-                <div id="container-fan-val-achieve">
-                    <label class="block text-sm font-medium mb-1 text-teal-800">ফ্যান অর্জন</label>
-                    <input type="number" step="any" id="fan-value-achieve" class="w-full border border-teal-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none bg-teal-50/20" placeholder="০">
-                </div>
+            </div>
 
-                <!-- Daily Value Inputs -->
-                <div id="container-daily-val-target" class="hidden">
-                    <label class="block text-sm font-medium mb-1 text-amber-800">দৈনিক অর্ডার টার্গেট</label>
-                    <input type="number" step="any" id="daily-value-target" class="w-full border border-amber-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" placeholder="০">
+            <div id="officer-combined-wrapper" style="display: none;">
+                <div id="banner-off-comb" class="table-title-banner" style="background:#1e293b;">বিস্তারিত একত্রিত মাস্টার লেজার (সব কলাম একত্রে)</div>
+                <div class="table-outer-wrapper">
+                    <table id="tbl-off-comb">
+                        <thead>
+                            <tr>
+                                <th class="col-fixed-no class-sl">নং</th>
+                                <th class="col-fixed-name class-off-name">অফিসারের নাম</th>
+                                <th class="col-target th-off-ft" style="background:#f0fdf4;">ফ্যান টার্গেট</th>
+                                <th class="col-achieve th-off-fa" style="background:#f0fdf4;">ফ্যান অর্জন</th>
+                                <th class="col-target th-off-rt" style="background:#eff6ff;">রেগুলার টার্গেট</th>
+                                <th class="col-achieve th-off-ra" style="background:#eff6ff;">রেগুলার অর্জন</th>
+                                <th class="col-target class-grand-target" style="background:#fff7ed; color:#4f46e5;">সর্বমোট টার্গেট</th>
+                                <th class="col-achieve class-grand-achieve" style="background:#fff7ed; color:#10b981;">সর্বমোট অর্জন</th>
+                                <th class="col-action class-action" style="width:110px;">অ্যাকশন</th>
+                            </tr>
+                        </thead>
+                        <tbody id="officer-combined-body"></tbody>
+                        <tfoot id="officer-combined-foot"></tfoot>
+                    </table>
                 </div>
-                <div id="container-daily-val-achieve" class="hidden">
-                    <label class="block text-sm font-medium mb-1 text-amber-800">দৈনিক অর্ডার অর্জন</label>
-                    <input type="number" step="any" id="daily-value-achieve" class="w-full border border-amber-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" placeholder="০">
-                </div>
-                <div id="container-delivery-input" class="hidden">
-                    <label class="block text-sm font-medium mb-1 text-amber-800">ডেলিভারি ভ্যালু</label>
-                    <input type="number" step="any" id="delivery-value" class="w-full border border-amber-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none bg-amber-50/30" placeholder="০">
-                </div>
+            </div>
+        </div>
+    </div>
 
-                <!-- PG Inputs -->
-                <div id="pg-monthly-target">
-                    <label class="block text-sm font-medium mb-1">পিজি টার্গেট</label>
-                    <input type="number" id="pg-target" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" placeholder="০">
+    <div id="section-point" class="data-section">
+        <div class="form-card" style="border-top: 4px solid var(--point-color);">
+            <h4 id="point-form-title" style="margin:0 0 15px 0; color: var(--point-color);">নতুন ডিলার পয়েন্ট যোগ করুন</h4>
+            <form id="point-form" onsubmit="savePoint(event)">
+                <input type="hidden" id="point-id">
+                <div class="form-grid">
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label id="lbl-pt-name">পয়েন্টের নাম: *</label>
+                        <input type="text" id="point-name" required placeholder="পয়েন্টের নাম">
+                    </div>
+                    <div class="form-group"><label id="lbl-pt-lft">ফ্যান লিফটিং টার্গেট:</label><input type="number" id="lift-fan-target"></div>
+                    <div class="form-group"><label id="lbl-pt-lfa">ফ্যান লিফটিং এসিভমেন্ট:</label><input type="number" id="lift-fan-achieve"></div>
+                    <div class="form-group"><label id="lbl-pt-fpd">ফ্যান পূর্বের বকেয়া:</label><input type="number" id="lift-fan-prev-due"></div>
+                    <div class="form-group"><label id="lbl-pt-fc">ফ্যান কালেকশন:</label><input type="number" id="lift-fan-collection"></div>
+                    
+                    <div class="form-group"><label id="lbl-pt-lrt">রেগুলার লিফটিং টার্গেট:</label><input type="number" id="lift-reg-target"></div>
+                    <div class="form-group"><label id="lbl-pt-lra">রেগুলার লিফটিং এসিভমেন্ট:</label><input type="number" id="lift-reg-achieve"></div>
+                    <div class="form-group"><label id="lbl-pt-rpd">রেগুলার পূর্বের বকেয়া:</label><input type="number" id="lift-reg-prev-due"></div>
+                    <div class="form-group"><label id="lbl-pt-rc">রেগুলার কালেকশন:</label><input type="number" id="lift-reg-collection"></div>
                 </div>
-                <div id="pg-monthly-achieve">
-                    <label class="block text-sm font-medium mb-1">পিজি অর্জন</label>
-                    <input type="number" id="pg-achieve" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" placeholder="০">
-                </div>
+                <button type="submit" id="point-submit-btn" class="submit-btn" style="background: var(--point-color);">সংরক্ষণ করুন</button>
+            </form>
+        </div>
 
-                <div id="pg-daily-lighting" class="hidden">
-                    <label class="block text-sm font-medium mb-1 text-amber-800">পিজি - লাইটিং</label>
-                    <input type="number" id="pg-lighting" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" placeholder="০">
-                </div>
-                <div id="pg-daily-accessories" class="hidden">
-                    <label class="block text-sm font-medium mb-1 text-amber-800">পিজি - একসেসরিজ</label>
-                    <input type="number" id="pg-accessories" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" placeholder="০">
-                </div>
-                <div id="pg-daily-fan" class="hidden">
-                    <label class="block text-sm font-medium mb-1 text-amber-800">পিজি - ফ্যান</label>
-                    <input type="number" id="pg-fan" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" placeholder="০">
-                </div>
-
-                <!-- Retail & Memo Inputs -->
-                <div>
-                    <label class="block text-sm font-medium mb-1">রিটেইল টার্গেট</label>
-                    <input type="number" id="retail-target" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" placeholder="০">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium mb-1">রিটেইল অর্জন</label>
-                    <input type="number" id="retail-achieve" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" placeholder="০">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium mb-1">মেমো টার্গেট</label>
-                    <input type="number" id="memo-target" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" placeholder="০">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium mb-1">মেমো অর্জন</label>
-                    <input type="number" id="memo-achieve" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" placeholder="০">
-                </div>
-
-                <div class="col-span-full flex gap-3 mt-4">
-                    <button type="submit" id="submit-btn" class="bg-teal-600 hover:bg-teal-700 text-white px-6 py-2 rounded-lg text-sm font-medium transition">সংরক্ষণ করুন</button>
-                    <button type="reset" onclick="resetForm()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-6 py-2 rounded-lg text-sm font-medium transition">রিসেট</button>
+        <div class="quick-coll-card">
+            <h4 id="lbl-qc-title" style="margin:0 0 15px 0; color: #047857;">কালেকশন যোগ করুন (Quick Add)</h4>
+            <form id="quick-coll-form" onsubmit="addQuickCollection(event)">
+                <div class="form-grid" style="align-items: end;">
+                    <div class="form-group">
+                        <label id="lbl-qc-point">পয়েন্ট নির্বাচন করুন: *</label>
+                        <select id="qc-point-select" required>
+                            <option value="">পয়েন্ট সিলেক্ট করুন</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label id="lbl-qc-cat">ক্যাটাগরি: *</label>
+                        <select id="qc-cat-select" required>
+                            <option value="fan" id="opt-qc-fan">ফ্যান (Fan)</option>
+                            <option value="reg" id="opt-qc-reg">রেগুলার (Regular)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label id="lbl-qc-amount">এমাউন্ট (টাকা): *</label>
+                        <input type="number" id="qc-amount" required placeholder="0">
+                    </div>
+                    <div class="form-group">
+                        <button type="submit" id="btn-qc-submit" class="submit-btn" style="background: #059669; height: 38px;">কালেকশন যোগ করুন</button>
+                    </div>
                 </div>
             </form>
         </div>
 
-        <!-- Master Zone -->
-        <div id="master-report-zone" class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-4">
-            
-            <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-4">
-                <div class="flex items-center space-x-2">
-                    <span class="text-sm font-bold text-slate-700">👁️ মেইন কলাম হাইড/শো করুন:</span>
-                </div>
-                <div class="flex flex-wrap items-center gap-4 text-sm font-medium text-slate-700">
-                    <label class="inline-flex items-center space-x-2 cursor-pointer bg-white px-3 py-1.5 rounded border border-slate-200 shadow-sm hover:bg-teal-50">
-                        <input type="checkbox" id="chk-col-value" checked onchange="toggleMainColumn('mcol-value', this.checked)" class="rounded text-teal-600 focus:ring-teal-500 w-4 h-4">
-                        <span>IMS</span>
-                    </label>
-                    <label id="lbl-chk-delivery" class="hidden inline-flex items-center space-x-2 cursor-pointer bg-white px-3 py-1.5 rounded border border-slate-200 shadow-sm hover:bg-teal-50">
-                        <input type="checkbox" id="chk-col-delivery" checked onchange="toggleMainColumn('mcol-delivery', this.checked)" class="rounded text-teal-600 focus:ring-teal-500 w-4 h-4">
-                        <span>ডেলিভারি ভ্যালু</span>
-                    </label>
-                    <label class="inline-flex items-center space-x-2 cursor-pointer bg-white px-3 py-1.5 rounded border border-slate-200 shadow-sm hover:bg-teal-50">
-                        <input type="checkbox" id="chk-col-pg" checked onchange="toggleMainColumn('mcol-pg', this.checked)" class="rounded text-teal-600 focus:ring-teal-500 w-4 h-4">
-                        <span>পিজি (PG)</span>
-                    </label>
-                    <label class="inline-flex items-center space-x-2 cursor-pointer bg-white px-3 py-1.5 rounded border border-slate-200 shadow-sm hover:bg-teal-50">
-                        <input type="checkbox" id="chk-col-retail" checked onchange="toggleMainColumn('mcol-retail', this.checked)" class="rounded text-teal-600 focus:ring-teal-500 w-4 h-4">
-                        <span>রিটেইল</span>
-                    </label>
-                    <label class="inline-flex items-center space-x-2 cursor-pointer bg-white px-3 py-1.5 rounded border border-slate-200 shadow-sm hover:bg-teal-50">
-                        <input type="checkbox" id="chk-col-memo" checked onchange="toggleMainColumn('mcol-memo', this.checked)" class="rounded text-teal-600 focus:ring-teal-500 w-4 h-4">
-                        <span>মেমো</span>
-                    </label>
-                    <label class="inline-flex items-center space-x-2 cursor-pointer bg-white px-3 py-1.5 rounded border border-slate-200 shadow-sm hover:bg-teal-50">
-                        <input type="checkbox" id="chk-col-mark" checked onchange="toggleMainColumn('mcol-mark', this.checked)" class="rounded text-teal-600 focus:ring-teal-500 w-4 h-4">
-                        <span>মার্ক</span>
-                    </label>
-                    <label class="inline-flex items-center space-x-2 cursor-pointer bg-white px-3 py-1.5 rounded border border-slate-200 shadow-sm hover:bg-teal-50">
-                        <input type="checkbox" id="chk-col-action" onchange="toggleActionColumn(this.checked)" class="rounded text-teal-600 focus:ring-teal-500 w-4 h-4">
-                        <span>কার্যক্রম (এডিট/ডিলিট)</span>
-                    </label>
-                </div>
-            </div>
-
-            <div class="flex justify-between items-center flex-wrap gap-4 border-b border-slate-200 pb-3">
-                <h3 class="font-bold text-teal-800 text-base">ফিল্ড অফিসার পারফরম্যান্স ড্যাশবোর্ড</h3>
-                
-                <div class="flex items-center gap-2 flex-wrap">
-                    <button onclick="downloadPdfReport()" class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-2 shadow-sm">
-                        <span>📄 PDF ফাইল ডাউনলোড করুন</span>
-                    </button>
-                    <button onclick="downloadExcelReport()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-2 shadow-sm">
-                        <span>📥 Excel ফাইল ডাউনলোড করুন</span>
-                    </button>
-                    <button onclick="takeTableScreenshot('table-only-container', 'Performance_Report')" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-2 shadow-sm">
-                        <span>📸 স্ক্রিনশট নিন</span>
-                    </button>
-                </div>
-            </div>
-
-            <div id="table-only-container" class="bg-white p-4 rounded-lg space-y-6 w-full overflow-x-auto border border-slate-100">
-                
-                <!-- Monthly Table Block -->
-                <div id="block-monthly" class="space-y-3">
-                    <div class="flex justify-between items-center border-b border-slate-200 pb-2">
-                        <h2 class="text-lg font-bold text-teal-800 tracking-wide">মাসিক পারফরম্যান্স রিপোর্ট</h2>
-                        <span class="screenshot-time-tag hidden text-xs font-semibold text-slate-500"></span>
-                    </div>
-
-                    <table id="tbl-monthly" class="w-full custom-report-table min-w-[1200px]">
-                        <thead>
-                            <tr>
-                                <th rowspan="2" class="align-middle w-12"><span class="hdr-text">নং</span></th>
-                                <th rowspan="2" class="align-middle min-w-[140px] col-grp-end"><span class="hdr-text">ফিল্ড অফিসার</span></th>
-                                
-                                <th colspan="7" class="main-hdr-bg col-grp-start col-grp-end mcol-value"><span class="hdr-text">IMS</span></th>
-                                
-                                <th colspan="3" class="main-hdr-bg col-grp-start col-grp-end mcol-pg"><span class="hdr-text">পিজি (PG)</span></th>
-                                <th colspan="3" class="main-hdr-bg col-grp-start col-grp-end mcol-retail"><span class="hdr-text">রিটেইল</span></th>
-                                <th colspan="3" class="main-hdr-bg col-grp-start col-grp-end mcol-memo"><span class="hdr-text">মেমো</span></th>
-                                <th rowspan="2" class="align-middle col-grp-start col-grp-end mcol-mark min-w-[80px] bg-teal-800"><span class="hdr-text">মার্ক</span></th>
-                                <th rowspan="2" class="align-middle col-action min-w-[130px]"><span class="hdr-text">কার্যক্রম</span></th>
-                            </tr>
-                            <tr>
-                                <th class="col-grp-start mcol-value"><span class="hdr-text">রেগুলার টার্গেট</span></th>
-                                <th class="mcol-value"><span class="hdr-text">রেগুলার অর্জন</span></th>
-                                <th class="col-grp-end mcol-value"><span class="hdr-text">রেগুলার %</span></th>
-                                
-                                <th class="col-grp-start mcol-value"><span class="hdr-text">ফ্যান টার্গেট</span></th>
-                                <th class="mcol-value"><span class="hdr-text">ফ্যান অর্জন</span></th>
-                                <th class="col-grp-end mcol-value"><span class="hdr-text">ফ্যান %</span></th>
-                                
-                                <th class="col-grp-start col-grp-end mcol-value bg-teal-800"><span class="hdr-text">IMS মোট %</span></th>
-
-                                <th class="col-grp-start mcol-pg"><span class="hdr-text">টার্গেট</span></th>
-                                <th class="mcol-pg"><span class="hdr-text">অর্জন</span></th>
-                                <th class="col-grp-end mcol-pg"><span class="hdr-text">%</span></th>
-
-                                <th class="col-grp-start mcol-retail"><span class="hdr-text">টার্গেট</span></th>
-                                <th class="mcol-retail"><span class="hdr-text">অর্জন</span></th>
-                                <th class="col-grp-end mcol-retail"><span class="hdr-text">%</span></th>
-
-                                <th class="col-grp-start mcol-memo"><span class="hdr-text">টার্গেট</span></th>
-                                <th class="mcol-memo"><span class="hdr-text">অর্জন</span></th>
-                                <th class="col-grp-end mcol-memo"><span class="hdr-text">%</span></th>
-                            </tr>
-                        </thead>
-                        <tbody id="tbody-monthly"></tbody>
-                    </table>
-                </div>
-
-                <!-- Daily Table Block -->
-                <div id="block-daily" class="space-y-3 hidden">
-                    <div class="flex justify-between items-center border-b border-slate-200 pb-2">
-                        <h2 id="title-daily-table" class="text-lg font-bold text-amber-800 tracking-wide">দৈনিক পারফরম্যান্স রিপোর্ট</h2>
-                        <span class="screenshot-time-tag hidden text-xs font-semibold text-slate-500"></span>
-                    </div>
-
-                    <table id="tbl-daily" class="w-full custom-report-table min-w-[900px]">
-                        <thead>
-                            <tr>
-                                <th rowspan="2" class="align-middle w-12"><span class="hdr-text">নং</span></th>
-                                <th rowspan="2" class="align-middle min-w-[140px] col-grp-end"><span class="hdr-text">ফিল্ড অফিসার</span></th>
-                                <th colspan="3" class="main-hdr-bg col-grp-start col-grp-end mcol-value"><span class="hdr-text">অর্ডার ভ্যালু</span></th>
-                                <th rowspan="2" class="align-middle min-w-[110px] col-grp-start col-grp-end mcol-delivery"><span class="hdr-text">ডেলিভারি ভ্যালু</span></th>
-                                <th colspan="3" class="main-hdr-bg col-grp-start col-grp-end mcol-pg"><span class="hdr-text">পিজি (PG)</span></th>
-                                <th colspan="3" class="main-hdr-bg col-grp-start col-grp-end mcol-retail"><span class="hdr-text">রিটেইল</span></th>
-                                <th colspan="3" class="main-hdr-bg col-grp-start col-grp-end mcol-memo"><span class="hdr-text">মেমো</span></th>
-                                <th rowspan="2" class="align-middle col-action min-w-[130px]"><span class="hdr-text">কার্যক্রম</span></th>
-                            </tr>
-                            <tr>
-                                <th class="col-grp-start mcol-value"><span class="hdr-text">টার্গেট</span></th>
-                                <th class="mcol-value"><span class="hdr-text">অর্জন</span></th>
-                                <th class="col-grp-end mcol-value"><span class="hdr-text">%</span></th>
-                                <th class="col-grp-start mcol-pg"><span class="hdr-text">লাইটিং</span></th>
-                                <th class="mcol-pg"><span class="hdr-text">একসেসরিজ</span></th>
-                                <th class="col-grp-end mcol-pg"><span class="hdr-text">ফ্যান</span></th>
-                                <th class="col-grp-start mcol-retail"><span class="hdr-text">টার্গেট</span></th>
-                                <th class="mcol-retail"><span class="hdr-text">অর্জন</span></th>
-                                <th class="col-grp-end mcol-retail"><span class="hdr-text">%</span></th>
-                                <th class="col-grp-start mcol-memo"><span class="hdr-text">টার্গেট</span></th>
-                                <th class="mcol-memo"><span class="hdr-text">অর্জন</span></th>
-                                <th class="col-grp-end mcol-memo"><span class="hdr-text">%</span></th>
-                            </tr>
-                        </thead>
-                        <tbody id="tbody-daily"></tbody>
-                    </table>
-                </div>
-
-            </div>
+        <div class="zoom-control-bar">
+            <span class="txt-zoom-size">টেবিল সাইজ:</span>
+            <button class="zoom-btn btn-zoom-out" onclick="zoomTable('point-zoom-zone', -0.1)">[-] জুম আউট</button>
+            <span id="point-zoom-text">100%</span>
+            <button class="zoom-btn btn-zoom-in" onclick="zoomTable('point-zoom-zone', 0.1)">[+] জুম ইন</button>
+            <button class="zoom-btn btn-zoom-reset" style="background:#64748b;" onclick="zoomReset('point-zoom-zone')">রিসেট</button>
+            <button class="zoom-btn excel-btn btn-export-excel" onclick="exportActiveViewToExcel('point', 'Dealer_Point_Report')">এক্সেল ডাউনলোড</button>
+            <button class="zoom-btn screenshot-btn btn-save-img" onclick="takeTableScreenshot('point-zoom-zone', 'Dealer_Point_Report')">ছবি সেভ</button>
         </div>
 
-    </main>
+        <div class="view-mode-bar">
+            <span class="txt-table-view">টেবিল ভিউ:</span>
+            <button id="view-sep-point" class="view-btn active btn-view-sep" onclick="setViewMode('point', 'separate')">আলাদা ক্যাটাগরি</button>
+            <button id="view-sum-point" class="view-btn btn-view-sum" onclick="setViewMode('point', 'sum')">মোট যোগফল রিপোর্ট</button>
+            <button id="view-comb-point" class="view-btn btn-view-comb" onclick="setViewMode('point', 'combined')">বিস্তারিত একত্রিত রিপোর্ট</button>
+        </div>
 
-    <footer class="bg-white border-t border-slate-200 py-4 mt-auto text-center text-xs text-slate-500">
-        &copy; 2026 ফিল্ড অফিসার ম্যানেজমেন্ট ড্যাশবোর্ড সিস্টেম।
-    </footer>
+        <div id="panel-point" class="active-column-panel">
+            <span class="panel-title txt-active-col">অ্যাক্টিভ কলাম:</span>
+            <label class="column-checkbox-label"><input type="checkbox" id="chk-pt-target" checked onchange="toggleColumn('section-point', 'target', this)"> <span id="lbl-panel-lt">লিফটিং টার্গেট</span></label>
+            <label class="column-checkbox-label"><input type="checkbox" id="chk-pt-achieve" checked onchange="toggleColumn('section-point', 'achieve', this)"> <span id="lbl-panel-la">লিফটিং এসিভমেন্ট</span></label>
+            <label class="column-checkbox-label"><input type="checkbox" id="chk-pt-pdue" checked onchange="toggleColumn('section-point', 'pdue', this)"> <span id="lbl-panel-pd">পূর্বের বকেয়া</span></label>
+            <label class="column-checkbox-label"><input type="checkbox" id="chk-pt-coll" checked onchange="toggleColumn('section-point', 'coll', this)"> <span id="lbl-panel-coll">এখন পর্যন্ত কালেকশন</span></label>
+            <label class="column-checkbox-label"><input type="checkbox" id="chk-pt-cdue" checked onchange="toggleColumn('section-point', 'cdue', this)"> <span id="lbl-panel-cd">বর্তমান বাকি</span></label>
+            <label class="column-checkbox-label" style="background:#fee2e2;"><input type="checkbox" id="chk-pt-action" checked onchange="toggleColumn('section-point', 'action', this)"> <span class="lbl-col-action">অ্যাকশন</span></label>
+        </div>
 
-    <script>
-        const firebaseConfig = {
-            apiKey: "AIzaSyCy1N8c7xcvdj7PSXgZtNbi2v_Bw5TBfwI",
-            authDomain: "ims-tracker.firebaseapp.com",
-            databaseURL: "https://ims-tracker-default-rtdb.firebaseio.com",
-            projectId: "ims-tracker",
-            storageBucket: "ims-tracker.firebasestorage.app",
-            messagingSenderId: "700641716627",
-            appId: "1:700641716627:web:602334ceb951a05a9aa066",
-            measurementId: "G-CGB4Z8J20T"
-        };
+        <div id="point-zoom-zone" class="zoom-container">
+            <div id="point-separate-wrapper">
+                <div id="banner-pt-fan" class="table-title-banner" style="background:#009688;">ফ্যান ক্যাটাগরি রিপোর্ট (বকেয়া ও কালেকশন আলাদা)</div>
+                <div class="table-outer-wrapper">
+                    <table id="tbl-pt-fan">
+                        <thead>
+                            <tr>
+                                <th class="col-fixed-no class-sl">নং</th>
+                                <th class="col-fixed-name class-pt-name">পয়েন্টের নাম</th>
+                                <th class="col-target th-pt-lft">ফ্যান লিফটিং টার্গেট</th>
+                                <th class="col-achieve th-pt-lfa">ফ্যান লিফটিং এসিভমেন্ট</th>
+                                <th class="col-pdue th-pt-fpd" style="color:#64748b;">পূর্বের বকেয়া (ফ্যান)</th>
+                                <th class="col-coll th-pt-fc" style="color:#10b981;">কালেকশন (ফ্যান)</th>
+                                <th class="col-cdue th-pt-fcd" style="color:red; background:#fee2e2;">বর্তমান বাকি (ফ্যান)</th>
+                                <th class="col-action class-action" style="width:110px;">অ্যাকশন</th>
+                            </tr>
+                        </thead>
+                        <tbody id="point-fan-body"></tbody>
+                        <tfoot id="point-fan-foot"></tfoot>
+                    </table>
+                </div>
 
-        if (!firebase.apps.length) {
-            firebase.initializeApp(firebaseConfig);
-        }
-        const db = firebase.database();
+                <div id="banner-pt-reg" class="table-title-banner" style="background:#475569;">রেগুলার ক্যাটাগরি রিপোর্ট (বকেয়া ও কালেকশন আলাদা)</div>
+                <div class="table-outer-wrapper">
+                    <table id="tbl-pt-reg">
+                        <thead>
+                            <tr>
+                                <th class="col-fixed-no class-sl">নং</th>
+                                <th class="col-fixed-name class-pt-name">পয়েন্টের নাম</th>
+                                <th class="col-target th-pt-lrt">রেগুলার লিফটিং টার্গেট</th>
+                                <th class="col-achieve th-pt-lra">রেগুলার লিফটিং এসিভমেন্ট</th>
+                                <th class="col-pdue th-pt-rpd" style="color:#64748b;">পূর্বের বকেয়া (রেগুলার)</th>
+                                <th class="col-coll th-pt-rc" style="color:#10b981;">কালেকশন (রেগুলার)</th>
+                                <th class="col-cdue th-pt-rcd" style="color:red; background:#fee2e2;">বর্তমান বাকি (রেগুলার)</th>
+                                <th class="col-action class-action" style="width:110px;">অ্যাকশন</th>
+                            </tr>
+                        </thead>
+                        <tbody id="point-reg-body"></tbody>
+                        <tfoot id="point-reg-foot"></tfoot>
+                    </table>
+                </div>
+            </div>
 
-        let currentMode = 'monthly';
-        let selectedMonth = new Date().toISOString().slice(0, 7);
-        let selectedDate = new Date().toISOString().slice(0, 10);
-        let officersData = {};
+            <div id="point-sum-wrapper" style="display: none;">
+                <div id="banner-pt-sum" class="table-title-banner" style="background:#0d9488;">মোট যোগফল রিপোর্ট (ফ্যান + রেগুলার একত্রে)</div>
+                <div class="table-outer-wrapper">
+                    <table id="tbl-pt-sum">
+                        <thead>
+                            <tr>
+                                <th class="col-fixed-no class-sl">নং</th>
+                                <th class="col-fixed-name class-pt-name">পয়েন্টের নাম</th>
+                                <th class="col-target class-tot-lift-target">মোট লিফটিং টার্গেট</th>
+                                <th class="col-achieve class-tot-lift-achieve">মোট লিফটিং এসিভমেন্ট</th>
+                                <th class="col-pdue class-tot-prev-due" style="color:#64748b;">মোট পূর্বের বকেয়া</th>
+                                <th class="col-coll class-up-to-coll" style="color:#10b981;">এখন পর্যন্ত কালেকশন</th>
+                                <th class="col-cdue class-tot-current-due" style="color:red; background:#fee2e2;">সর্বমোট বর্তমান বাকি</th>
+                                <th class="col-action class-action" style="width:110px;">অ্যাকশন</th>
+                            </tr>
+                        </thead>
+                        <tbody id="point-sum-body"></tbody>
+                        <tfoot id="point-sum-foot"></tfoot>
+                    </table>
+                </div>
+            </div>
 
-        const columnStates = {
-            'mcol-value': true,
-            'mcol-delivery': true,
-            'mcol-pg': true,
-            'mcol-retail': true,
-            'mcol-memo': true,
-            'mcol-mark': true
-        };
+            <div id="point-combined-wrapper" style="display: none;">
+                <div id="banner-pt-comb" class="table-title-banner" style="background:#0f172a;">বিস্তারিত একত্রিত রিপোর্ট (সব কলাম পাশাপাশি)</div>
+                <div class="table-outer-wrapper">
+                    <table id="tbl-pt-comb">
+                        <thead>
+                            <tr>
+                                <th class="col-fixed-no class-sl" rowspan="2">নং</th>
+                                <th class="col-fixed-name class-pt-name" rowspan="2">পয়েন্টের নাম</th>
+                                <th colspan="5" id="th-group-fan" style="background:#f0fdf4; border-bottom: none;">ফ্যান ক্যাটাগরি</th>
+                                <th colspan="5" id="th-group-reg" style="background:#eff6ff; border-bottom: none;">রেগুলার ক্যাটাগরি</th>
+                                <th colspan="3" id="th-group-tot" style="background:#fff7ed; border-bottom: none; color:#1e293b;">সর্বমোট হিসাব</th>
+                                <th class="col-action class-action" rowspan="2" style="width:110px;">অ্যাকশন</th>
+                            </tr>
+                            <tr>
+                                <th class="col-target class-sub-lt" style="background:#f0fdf4;">লিফটিং টার্গেট</th>
+                                <th class="col-achieve class-sub-la" style="background:#f0fdf4;">লিফটিং এসিভমেন্ট</th>
+                                <th class="col-pdue class-sub-pd" style="background:#f0fdf4;">পূর্বের বকেয়া</th>
+                                <th class="col-coll class-sub-coll" style="background:#f0fdf4;">কালেকশন</th>
+                                <th class="col-cdue class-sub-due" style="background:#f0fdf4; color:red;">বাকি</th>
+                                <th class="col-target class-sub-lt" style="background:#eff6ff;">লিফটিং টার্গেট</th>
+                                <th class="col-achieve class-sub-la" style="background:#eff6ff;">লিফটিং এসিভমেন্ট</th>
+                                <th class="col-pdue class-sub-pd" style="background:#eff6ff;">পূর্বের বকেয়া</th>
+                                <th class="col-coll class-sub-coll" style="background:#eff6ff;">কালেকশন</th>
+                                <th class="col-cdue class-sub-due" style="background:#eff6ff; color:red;">বাকি</th>
+                                <th class="col-pdue class-tot-prev-due" style="background:#fff7ed;">মোট বকেয়া</th>
+                                <th class="col-coll class-up-to-coll" style="background:#fff7ed;">এখন পর্যন্ত কালেকশন</th>
+                                <th class="col-cdue class-tot-current-due" style="background:#fff7ed; color:red;">সর্বমোট বাকি</th>
+                            </tr>
+                        </thead>
+                        <tbody id="point-combined-body"></tbody>
+                        <tfoot id="point-combined-foot"></tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
 
-        document.addEventListener('DOMContentLoaded', () => {
-            const monthInput = document.getElementById('global-month');
-            const dateInput = document.getElementById('global-date');
+    <div id="section-price-list" class="data-section">
+        <div class="tab-container" style="margin-bottom: 20px; border-bottom: 2px solid #cbd5e1; padding-bottom: 15px;">
+            <button id="btn-main-lighting" class="tab-btn tab-btn-lighting" onclick="selectMainCategory('lighting')">১. লাইটিং ক্যাটাগরি</button>
+            <button id="btn-main-accessories" class="tab-btn tab-btn-accessories inactive" onclick="selectMainCategory('accessories')">২. একসেসসরিজ ক্যাটাগরি</button>
+            <button id="btn-main-fan" class="tab-btn tab-btn-fan inactive" onclick="selectMainCategory('fan')">৩. ফ্যান ক্যাটাগরি</button>
+            <button id="btn-main-solar" class="tab-btn tab-btn-solar inactive" onclick="selectMainCategory('solar')">৪. সোলার ক্যাটাগরি</button>
+        </div>
+
+        <div class="form-card" style="border-top: 4px solid var(--price-color);">
+            <h4 id="price-list-panel-title" style="margin:0 0 15px 0; color: var(--price-color);">পণ্যের সাব-ক্যাটাগরি ও মূল্য তালিকা ম্যানেজমেন্ট</h4>
+            <div style="background: #e2e8f0; padding: 12px; border-radius: 6px; margin-bottom: 15px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <label id="lbl-add-category" style="font-weight:700; font-size:14px;">নতুন সাব-ক্যাটাগরি (যেমন- Blink LED LIGHT):</label>
+                <input type="hidden" id="edit-category-id" value="">
+                <input type="text" id="category-input-name" placeholder="সাব-ক্যাটাগরির নাম লিখুন" style="padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 4px; flex: 1; min-width: 200px;">
+                <button type="button" id="btn-add-cat" onclick="saveNewCategory()" style="background: var(--price-color); color: white; border: none; padding: 7px 15px; border-radius: 4px; font-weight: bold; cursor: pointer;">সাব-ক্যাটাগরি তৈরি করুন</button>
+            </div>
+            <div class="category-container">
+                <span id="lbl-select-category" style="font-weight: 700; font-size: 14px; color: #334155;">সাব-ক্যাটাগরি তালিকা (পণ্য দেখতে ও ভ্যারিয়েশন যোগ করতে নামের ওপর ক্লিক করুন):</span>
+                <div id="categoryGridItems" class="category-grid"></div>
+            </div>
+            <div id="product-variation-form-block" style="display:none; margin-top: 20px; background: #fff7ed; padding: 15px; border-radius: 6px; border: 1px solid #ffedd5;">
+                <h5 id="lbl-add-product-heading" style="margin: 0 0 10px 0; font-size: 14px; color: #c2410c; font-weight:700;">নতুন প্রোডাক্ট/ভ্যারিয়েশন যোগ করুন</h5>
+                <input type="hidden" id="edit-product-id" value="">
+                <div class="form-grid" style="margin-bottom: 0;">
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label id="lbl-pl-input-name" style="font-weight:700;">প্রোডাক্টের সাইজ/ওয়াট (যেমন: ৩ ওয়াট): *</label>
+                        <input type="text" id="price-product-name" placeholder="যেমন: 3 Watt / 12 Watt / 20 Watt">
+                    </div>
+                    <div class="form-group">
+                        <label id="lbl-pl-input-tp" style="font-weight:700;">টিপি রেট (TP): *</label>
+                        <input type="number" id="price-product-tp" placeholder="টিপি রেট">
+                    </div>
+                    <div class="form-group" style="justify-content: flex-end;">
+                        <button type="button" id="price-submit-btn" class="submit-btn" style="background: #ea580c; height: 38px; font-weight:700;" onclick="saveProductVariation()">যোগ করুন</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="zoom-control-bar">
+            <span class="txt-zoom-size">টেবিল সাইজ:</span>
+            <button class="zoom-btn btn-zoom-out" onclick="zoomTable('price-list-zoom-zone', -0.1)">[-] জুম আউট</button>
+            <span id="price-list-zoom-text">100%</span>
+            <button class="zoom-btn btn-zoom-in" onclick="zoomTable('price-list-zoom-zone', 0.1)">[+] জুম ইন</button>
+            <button class="zoom-btn btn-zoom-reset" style="background:#64748b;" onclick="zoomReset('price-list-zoom-zone')">রিসেট</button>
+            <button class="zoom-btn screenshot-btn btn-save-img" onclick="takeTableScreenshot('price-list-zoom-zone', 'Price_List_Report')">ছবি সেভ</button>
+        </div>
+        <div id="global-discount-block" class="global-discount-bar" style="display: none;">
+            <label id="lbl-global-discount" style="font-weight:700; font-size:14px; color: #16a34a;">এই সাব-ক্যাটাগরির সকল প্রোডাক্টের ফ্ল্যাট ডিসকাউন্ট (%):</label>
+            <input type="number" id="global-category-discount" class="global-discount-input" min="0" max="100" placeholder="0" oninput="updateGlobalCategoryDiscount(this.value)">
+        </div>
+        <div id="panel-price-list" class="active-column-panel">
+            <span class="panel-title txt-active-col">অ্যাক্টিভ কলাম:</span>
+            <label class="column-checkbox-label"><input type="checkbox" id="chk-pl-disc" checked onchange="toggleColumn('section-price-list', 'disc', this)"> <span class="lbl-col-disc">ডিসকাউন্ট (%)</span></label>
+            <label class="column-checkbox-label" style="background:#fee2e2;"><input type="checkbox" id="chk-pl-action" checked onchange="toggleColumn('section-price-list', 'action', this)"> <span class="lbl-col-action">অ্যাকশন</span></label>
+        </div>
+        <div id="price-list-zoom-zone" class="zoom-container">
+            <div id="price-list-banner" class="table-title-banner" style="background: var(--price-color);">মূল্য নির্ধারণ ও লাইভ ইটিপি টেবিল</div>
+            <div class="table-outer-wrapper">
+                <table id="tbl-product-prices">
+                    <thead>
+                        <tr>
+                            <th class="col-fixed-no th-pl-sl">সিরিয়াল নং</th>
+                            <th id="th-pl-name">প্রডাক্টের নাম</th>
+                            <th id="th-pl-tp">টিপি রেট (TP)</th>
+                            <th id="th-pl-disc" class="col-disc">ডিসকাউন্ট (%)</th>
+                            <th id="th-pl-etp">ইটিপি (ETP)</th>
+                            <th class="col-action class-action" style="width:110px;">অ্যাকশন</th>
+                        </tr>
+                    </thead>
+                    <tbody id="priceTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="section-tada" class="data-section">
+        <div class="form-card" style="border-top: 4px solid var(--tada-color);">
+            <h4 id="tada-form-title" style="margin:0 0 15px 0; color: var(--tada-color);">নতুন TA/DA এন্ট্রি</h4>
+            <form id="tada-form" onsubmit="saveTada(event)">
+                <input type="hidden" id="tada-id">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label id="lbl-tada-date">তারিখ: *</label>
+                        <input type="date" id="tada-date" required>
+                    </div>
+                    <div class="form-group">
+                        <label id="lbl-tada-route">রুটের নাম: *</label>
+                        <input type="text" id="tada-route" required placeholder="রুটের নাম">
+                    </div>
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label id="lbl-tada-desc">বিবরণ:</label>
+                        <input type="text" id="tada-desc" placeholder="খরচের বিবরণ">
+                    </div>
+                    <div class="form-group">
+                        <label id="lbl-tada-amount">টাকা: *</label>
+                        <input type="number" id="tada-amount" required placeholder="0">
+                    </div>
+                </div>
+                <button type="submit" id="tada-submit-btn" class="submit-btn" style="background: var(--tada-color);">সংরক্ষণ করুন</button>
+            </form>
+        </div>
+
+        <div class="zoom-control-bar">
+            <span class="txt-zoom-size">টেবিল সাইজ:</span>
+            <button class="zoom-btn btn-zoom-out" onclick="zoomTable('tada-zoom-zone', -0.1)">[-] জুম আউট</button>
+            <span id="tada-zoom-text">100%</span>
+            <button class="zoom-btn btn-zoom-in" onclick="zoomTable('tada-zoom-zone', 0.1)">[+] জুম ইন</button>
+            <button class="zoom-btn btn-zoom-reset" style="background:#64748b;" onclick="zoomReset('tada-zoom-zone')">রিসেট</button>
+            <button class="zoom-btn screenshot-btn btn-save-img" onclick="takeTableScreenshot('tada-zoom-zone', 'TADA_Report')">ছবি সেভ</button>
+        </div>
+
+        <div id="tada-zoom-zone" class="zoom-container">
+            <div id="tada-table-title" class="table-title-banner" style="background: var(--tada-color);">TA/DA রিপোর্ট (বর্তমান মাসের)</div>
+            <div class="table-outer-wrapper">
+                <table id="tbl-tada">
+                    <thead>
+                        <tr>
+                            <th class="col-fixed-no class-sl">নং</th>
+                            <th id="th-tada-date">তারিখ</th>
+                            <th id="th-tada-route">রুটের নাম</th>
+                            <th id="th-tada-desc">বিবরণ</th>
+                            <th id="th-tada-amount">টাকা</th>
+                            <th class="col-action class-action" style="width:110px;">অ্যাকশন</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tada-body"></tbody>
+                    <tfoot id="tada-foot"></tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyAyRG-61REewAFzN1dQdiYpU39TCoHthTM",
+        authDomain: "ssg-2026.firebaseapp.com",
+        databaseURL: "https://ssg-2026-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "ssg-2026",
+        storageBucket: "ssg-2026.firebasestorage.app",
+        messagingSenderId: "283672734457",
+        appId: "1:283672734457:web:ca218c86d4bdf77fa51028",
+        measurementId: "G-HYBT08GYB6"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let officersData = {};
+    let pointsData = {};
+    let productCategoriesData = {};
+    let tadaData = {};
+    
+    let zoomScales = { 'officer-zoom-zone': 1, 'point-zoom-zone': 1, 'price-list-zoom-zone': 1, 'tada-zoom-zone': 1 };
+    let selectedMonth = '';
+    let currentLang = 'bn';
+    let selectedCategoryId = '';
+    let selectedMainCategory = 'lighting';
+
+    const langDictionary = {
+        bn: {
+            mainTitle: "ফিল্ড ডাটা ম্যানেজমেন্ট সিস্টেম",
+            lblMonthPicker: "রিপোর্টিং মাস নির্বাচন করুন: ",
+            tabOfficer: "ফিল্ড অফিসার সেকশন",
+            tabPoint: "ডিলার পয়েন্ট সেকশন",
+            tabPriceList: "প্রোডাক্ট প্রাইস লিস্ট",
+            tabTada: "TA/DA ম্যানেজমেন্ট",
             
-            monthInput.value = selectedMonth;
-            dateInput.value = selectedDate;
+            mainCatLighting: "১. লাইটিং ক্যাটাগরি",
+            mainCatAccessories: "২. একসেসসরিজ ক্যাটাগরি",
+            mainCatFan: "৩. ফ্যান ক্যাটাগরি",
+            mainCatSolar: "৪. সোলার ক্যাটাগরি",
 
-            monthInput.addEventListener('change', (e) => {
-                selectedMonth = e.target.value;
-                renderAllTables();
-            });
+            offFormAdd: "নতুন অফিসার যোগ করুন",
+            offFormEdit: "অফিসার তথ্য এডিট করুন",
+            offName: "অফিসারের নাম: *",
+            offNamePlchldr: "নাম লিখুন",
+            offFt: "ফ্যান টার্গেট (টাকা):",
+            offFa: "ফ্যান অর্জন (টাকা):",
+            offRt: "রেগুলার টার্গেট (টাকা):",
+            offRa: "রেগুলার অর্জন (টাকা):",
+            btnSave: "সংরক্ষণ করুন",
+            btnUpdate: "আপডেট করুন",
+            btnEdit: "এডিট",
+            btnDelete: "ডিলিট",
+            zoomSize: "টেবিল সাইজ:",
+            zoomIn: "[-] জুম আউট",
+            zoomOut: "[+] জুম ইন",
+            zoomReset: "রিসেট",
+            expExcel: "এক্সেল ডাউনলোড",
+            saveImg: "ছবি সেভ",
+            tableView: "টেবিল ভিউ:",
+            vSep: "আলাদা ক্যাটাগরি",
+            vSum: "মোট যোগফল রিপোর্ট",
+            vComb: "বিস্তারিত একত্রিত রিপোর্ট",
+            actCol: "অ্যাক্টিভ কলাম:",
+            colTarget: "টার্গেট",
+            colAchieve: "অর্জন",
+            colGap: "গ্যাপ কত",
+            colAction: "অ্যাকশন",
+            colDiscount: "ডিসকাউন্ট (%)",
+            sl: "নং",
+            thOffName: "অফিসারের নাম",
+            thOffFt: "ফ্যান টার্গেট",
+            thOffFa: "ফ্যান অর্জন",
+            thOffRt: "রেগুলার টার্গেট",
+            thOffRa: "রেগুলার অর্জন",
+            thOffTotT: "মোট টার্গেট",
+            thOffTotA: "মোট অর্জন",
+            thOffTotG: "মোট গ্যাপ",
+            thOffGrandT: "সর্বমোট টার্গেট",
+            thOffGrandA: "সর্বমোট অর্জন",
+            bOffFan: "ফ্যান ক্যাটাগরি (অফিসার রিপোর্ট)",
+            bOffReg: "রেগুলার ক্যাটাগরি (অফিসার রিপোর্ট)",
+            bOffSum: "মোট যোগফল রিপোর্ট (ফ্যান + রেগুলার একত্রে)",
+            bOffComb: "বিস্তারিত একত্রিত মাস্টার লেজার (সব কলাম একত্রে)",
+            
+            ptFormAdd: "নতুন ডিলার পয়েন্ট যোগ করুন",
+            ptFormEdit: "ডিলার পয়েন্ট তথ্য এডিট করুন",
+            ptName: "পয়েন্টের নাম: *",
+            ptNamePlchldr: "পয়েন্টের নাম",
+            ptLft: "ফ্যান লিফটিং টার্গেট:",
+            ptLfa: "ফ্যান লিফটিং এসিভমেন্ট:",
+            ptFpd: "ফ্যান পূর্বের বকেয়া:",
+            ptFc: "ফ্যান কালেকশন:",
+            ptLrt: "রেগুলার লিফটিং টার্গেট:",
+            ptLra: "রেগুলার লিফটিং এসিভমেন্ট:",
+            ptRpd: "রেগুলার পূর্বের বকেয়া:",
+            ptRc: "রেগুলার কালেকশন:",
+            panelLt: "লিফটিং টার্গেট",
+            panelLa: "লিফটিং এসিভমেন্ট",
+            panelPd: "পূর্বের বকেয়া",
+            panelColl: "এখন পর্যন্ত কালেকশন",
+            panelCd: "বর্তমান বাকি",
+            thPtName: "পয়েন্টের নাম",
+            thPtLft: "ফ্যান লিফটিং টার্গেট",
+            thPtLfa: "ফ্যান লিফটিং Achievement",
+            thPtFpd: "পূর্বের বকেয়া (ফ্যান)",
+            thPtFc: "কালেকশন (ফ্যান)",
+            thPtFcd: "বর্তমান বাকি (ফ্যান)",
+            thPtLrt: "রেগুলার লিফটিং টার্গেট",
+            thPtLra: "রেগুলার লিফটিং এসিভমেন্ট",
+            thPtRpd: "পূর্বের বকেয়া (রেগুলার)",
+            thPtRc: "কালেকশন (রেগুলার)",
+            thPtRcd: "বর্তমান বাকি (রেগুলার)",
+            thPtTotT: "মোট লিফটিং টার্গেট",
+            thPtTotA: "মোট লিফটিং এসিভমেন্ট",
+            thPtTotPD: "মোট পূর্বের বকেয়া",
+            thPtUpToColl: "এখন পর্যন্ত কালেকশন",
+            thPtGrandDue: "সর্বমোট বর্তমান বাকি",
+            bPtFan: "ফ্যান ক্যাটাগরি রিপোর্ট (বকেয়া ও কালেকশন আলাদা)",
+            bPtReg: "রেগুলার ক্যাটাগরি রিপোর্ট (বকেয়া ও কালেকশন আলাদা)",
+            bPtSummary: "ডিলার পয়েন্ট একত্রিত মোট রিপোর্ট (ফ্যান + রেগুলার সর্বমোট হিসাব)",
+            bPtComb: "ডিলার পয়েন্ট বিস্তারিত অল-ইন-ওয়ান লেজার রিপোর্ট (সব কলাম পাশাপাশি)",
+            gFan: "ফ্যান ক্যাটাগরি",
+            gReg: "রেগুলার ক্যাটাগরি",
+            gTot: "সর্বমোট হিসাব",
+            subLt: "লিফটিং টার্গেট",
+            subLa: "অর্জন",
+            subPd: "পূর্বের বকেয়া",
+            subColl: "কালেকশন",
+            subDue: "বাকি",
+            total: "সর্বমোট:",
+            
+            // Quick Collection
+            qcTitle: "কালেকশন যোগ করুন (Quick Add)",
+            qcPoint: "পয়েন্ট নির্বাচন করুন: *",
+            qcCat: "ক্যাটাগরি: *",
+            qcAmount: "এমাউন্ট (টাকা): *",
+            qcBtn: "কালেকশন যোগ করুন",
+            qcSelectPoint: "পয়েন্ট সিলেক্ট করুন",
+            qcOptFan: "ফ্যান (Fan)",
+            qcOptReg: "রেগুলার (Regular)",
+            qcSuccess: "কালেকশন সফলভাবে যোগ করা হয়েছে!",
 
-            dateInput.addEventListener('change', (e) => {
-                selectedDate = e.target.value;
-                document.getElementById('title-daily-table').innerText = `দৈনিক পারফরম্যান্স রিপোর্ট (${selectedDate})`;
-                renderAllTables();
-            });
+            // TA/DA section
+            tadaFormTitle: "নতুন TA/DA এন্ট্রি",
+            tadaFormEdit: "TA/DA এডিট করুন",
+            tadaDate: "তারিখ: *",
+            tadaRoute: "রুটের নাম: *",
+            tadaDesc: "বিবরণ:",
+            tadaAmount: "টাকা: *",
+            thTadaDate: "তারিখ",
+            thTadaRoute: "রুটের নাম",
+            thTadaDesc: "বিবরণ",
+            thTadaAmount: "টাকা",
+            tadaTableTitle: "TA/DA রিপোর্ট (বর্তমান মাসের)",
+            confirmDelTada: "এই TA/DA এন্ট্রি ডিলিট করতে চান?",
 
-            initFirebaseListeners();
-            trackAndDisplayPageViews(); // 👁️ পেজ ভিউ ট্র্যাকার শুরু
+            confirmDelOff: "এই অফিসারকে ডিলিট করতে চান?",
+            confirmDelPt: "এই ডিলার পয়েন্টটি ডিলিট করতে চান?",
+            errImg: "ছবি তৈরি করতে সমস্যা হয়েছে।" ,
+            priceListPanelTitle: "পণ্যের সাব-ক্যাটাগরি ও মূল্য তালিকা ম্যানেজমেন্ট",
+            lblAddCategory: "নতুন সাব-ক্যাটাগরি (যেমন- Blink LED LIGHT):",
+            btnCatAdd: "সাব-ক্যাটাগরি তৈরি করুন",
+            btnCatUpdate: "সাব-ক্যাটাগরি আপডেট করুন",
+            lblSelectCategory: "সাব-ক্যাটাগরি তালিকা (পণ্য দেখতে ও ভ্যারিয়েশন যোগ করতে নামের ওপর ক্লিক করুন):",
+            lblAddProductHeading: "নতুন প্রোডাক্ট/ভ্যারিয়েশন যোগ করুন",
+            priceListBanner: "মূল্য নির্ধারণ ও লাইভ ইটিপি টেবিল",
+            thPlSl: "সিরিয়াল নং",
+            thPlName: "প্রডাক্টের নাম",
+            thPlTp: "টিপি রেট (TP)",
+            thPlDisc: "ডিসকাউন্ট (%)",
+            thPlEtp: "ইটিপি (ETP)",
+            lblPlInputName: "প্রোডাক্টের সাইজ/ওয়াট (যেমন: ৩ ওয়াট): *",
+            lblPlInputTp: "টিপি রেট (TP): *",
+            confirmDelCat: "আপনি কি নিশ্চিতভাবে এই ক্যাটাগরি এবং এর ভেতরের সব প্রোডাক্ট মুছে ফেলতে চান?",
+            confirmDelProd: "এই ভ্যারিয়েশনটি ডিলিট করতে চান?",
+            lblGlobalDiscount: "এই সাব-ক্যাটাগরির সকল প্রোডাক্টের ফ্ল্যাট ডিসকাউন্ট (%):"
+        },
+        en: {
+            mainTitle: "Field Data Management System",
+            lblMonthPicker: "Select Reporting Month: ",
+            tabOfficer: "Field Officer Section",
+            tabPoint: "Dealer Point Section",
+            tabPriceList: "Product Price List",
+            tabTada: "TA/DA Management",
+            
+            mainCatLighting: "1. Lighting Category",
+            mainCatAccessories: "2. Accessories Category",
+            mainCatFan: "3. Fan Category",
+            mainCatSolar: "4. Solar Category",
+
+            offFormAdd: "Add New Officer",
+            offFormEdit: "Edit Officer Information",
+            offName: "Officer Name: *",
+            offNamePlchldr: "Enter Name",
+            offFt: "Fan Target (TK):",
+            offFa: "Fan Achievement (TK):",
+            offRt: "Regular Target (TK):",
+            offRa: "Regular Achievement (TK):",
+            btnSave: "Save Data",
+            btnUpdate: "Update Data",
+            btnEdit: "Edit",
+            btnDelete: "Delete",
+            zoomSize: "Table Size:",
+            zoomIn: "[-] Zoom Out",
+            zoomOut: "[+] Zoom In",
+            zoomReset: "Reset",
+            expExcel: "Export Excel",
+            saveImg: "Save Image",
+            tableView: "Table View:",
+            vSep: "Separate Categories",
+            vSum: "Summary Report",
+            vComb: "Detailed Combined Report",
+            actCol: "Active Columns:",
+            colTarget: "Target",
+            colAchieve: "Achieved",
+            colGap: "Gap Amount",
+            colAction: "Action",
+            colDiscount: "Discount (%)",
+            sl: "SL",
+            thOffName: "Officer Name",
+            thOffFt: "Fan Target",
+            thOffFa: "Fan Achieved",
+            thOffRt: "Regular Target",
+            thOffRa: "Regular Achieved",
+            thOffTotT: "Total Target",
+            thOffTotA: "Total Achieved",
+            thOffTotG: "Total Gap",
+            thOffGrandT: "Grand Target",
+            thOffGrandA: "Grand Achieved",
+            bOffFan: "Fan Category (Officer Report)",
+            bOffReg: "Regular Category (Officer Report)",
+            bOffSum: "Summary Report (Fan + Regular Combined)",
+            bOffComb: "Combined Master Ledger (All Columns Combined)",
+            
+            ptFormAdd: "Add New Dealer Point",
+            ptFormEdit: "Edit Dealer Point Info",
+            ptName: "Point Name: *",
+            ptNamePlchldr: "Enter Point Name",
+            ptLft: "Fan Lifting Target:",
+            ptLfa: "Fan Lifting Achievement:",
+            ptFpd: "Fan Previous Due:",
+            ptFc: "Fan Collection:",
+            ptLrt: "Regular Lifting Target:",
+            ptLra: "Regular Lifting Achievement:",
+            ptRpd: "Regular Previous Due:",
+            ptRc: "Regular Collection:",
+            panelLt: "Lifting Target",
+            panelLa: "Lifting Achievement",
+            panelPd: "Previous Due",
+            panelColl: "Collection Till Date",
+            panelCd: "Current Due",
+            thPtName: "Point Name",
+            thPtLft: "Fan Lifting Target",
+            thPtLfa: "Fan Lifting Achievement",
+            thPtFpd: "Previous Due (Fan)",
+            thPtFc: "Collection (Fan)",
+            thPtFcd: "Current Due (Fan)",
+            thPtLrt: "Regular Lifting Target",
+            thPtLra: "Regular Lifting Achievement",
+            thPtRpd: "Previous Due (Regular)",
+            thPtRc: "Collection (Regular)",
+            thPtRcd: "Current Due (Regular)",
+            thPtTotT: "Total Lifting Target",
+            thPtTotA: "Total Lifting Achievement",
+            thPtTotPD: "Total Previous Due",
+            thPtUpToColl: "Collection Till Date",
+            thPtGrandDue: "Grand Current Due",
+            bPtFan: "Fan Category Report (Due & Collection Separated)",
+            bPtReg: "Regular Category Report (Due & Collection Separated)",
+            bPtSummary: "Dealer Point Summary Report (Fan + Regular Total)",
+            bPtComb: "Dealer Point Detailed All-in-One Ledger Report",
+            gFan: "Fan Category",
+            gReg: "Regular Category",
+            gTot: "Grand Total",
+            subLt: "Lifting Target",
+            subLa: "Achievement",
+            subPd: "Prev Due",
+            subColl: "Collection",
+            subDue: "Due",
+            total: "Total:",
+
+            // Quick Collection
+            qcTitle: "Add Collection (Quick Add)",
+            qcPoint: "Select Point: *",
+            qcCat: "Category: *",
+            qcAmount: "Amount (TK): *",
+            qcBtn: "Add Collection",
+            qcSelectPoint: "Select Point",
+            qcOptFan: "Fan",
+            qcOptReg: "Regular",
+            qcSuccess: "Collection successfully added!",
+
+            // TA/DA section
+            tadaFormTitle: "New TA/DA Entry",
+            tadaFormEdit: "Edit TA/DA",
+            tadaDate: "Date: *",
+            tadaRoute: "Route Name: *",
+            tadaDesc: "Description:",
+            tadaAmount: "Amount: *",
+            thTadaDate: "Date",
+            thTadaRoute: "Route Name",
+            thTadaDesc: "Description",
+            thTadaAmount: "Amount",
+            tadaTableTitle: "TA/DA Report (Current Month)",
+            confirmDelTada: "Do you want to delete this TA/DA entry?",
+
+            confirmDelOff: "Do you want to delete this officer?",
+            confirmDelPt: "Do you want to delete this dealer point?",
+            errImg: "Failed to generate image.",
+            priceListPanelTitle: "Sub-Category & Price List Management",
+            lblAddCategory: "New Sub-Category (e.g. Blink LED LIGHT):",
+            btnCatAdd: "Create Sub-Category",
+            btnCatUpdate: "Update Sub-Category",
+            lblSelectCategory: "Sub-Category List (Click to view & add sub-products):",
+            lblAddProductHeading: "Add New Product/Variation",
+            priceListBanner: "Pricing & Live ETP Table",
+            thPlSl: "Serial No",
+            thPlName: "Product Name",
+            thPlTp: "TP Rate (TP)",
+            thPlDisc: "Discount (%)",
+            thPlEtp: "ETP",
+            lblPlInputName: "Product Size/Watt (e.g. 3 Watt): *",
+            lblPlInputTp: "TP Rate (TP): *",
+            confirmDelCat: "Are you sure you want to delete this sub-category and all its products?",
+            confirmDelProd: "Do you want to delete this variation?",
+            lblGlobalDiscount: "Flat Discount for All Products in this Sub-Category (%):"
+        }
+    };
+
+    window.onload = function() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        selectedMonth = `${year}-${month}`;
+        document.getElementById('month-picker').value = selectedMonth;
+
+        switchLanguage('bn');
+        listenToFirebase();
+    };
+
+    function switchLanguage(lang) {
+        currentLang = lang;
+        const l = langDictionary[lang];
+
+        document.getElementById('main-title').innerText = l.mainTitle;
+        document.getElementById('lbl-month-picker').innerText = l.lblMonthPicker;
+        
+        document.getElementById('btn-tab-officer').innerText = l.tabOfficer;
+        document.getElementById('btn-tab-point').innerText = l.tabPoint;
+        document.getElementById('btn-tab-price').innerText = l.tabPriceList;
+        document.getElementById('btn-tab-tada').innerText = l.tabTada;
+        
+        document.getElementById('btn-main-lighting').innerText = l.mainCatLighting;
+        document.getElementById('btn-main-accessories').innerText = l.mainCatAccessories;
+        document.getElementById('btn-main-fan').innerText = l.mainCatFan;
+        document.getElementById('btn-main-solar').innerText = l.mainCatSolar;
+        
+        if(document.getElementById('officer-id').value === '') {
+            document.getElementById('officer-form-title').innerText = l.offFormAdd;
+            document.getElementById('officer-submit-btn').innerText = l.btnSave;
+        } else {
+            document.getElementById('officer-form-title').innerText = l.offFormEdit;
+            document.getElementById('officer-submit-btn').innerText = l.btnUpdate;
+        }
+        document.getElementById('lbl-off-name').innerText = l.offName;
+        document.getElementById('officer-name').placeholder = l.offNamePlchldr;
+        document.getElementById('lbl-off-ft').innerText = l.offFt;
+        document.getElementById('lbl-off-fa').innerText = l.offFa;
+        document.getElementById('lbl-off-rt').innerText = l.offRt;
+        document.getElementById('lbl-off-ra').innerText = l.offRa;
+
+        if(document.getElementById('point-id').value === '') {
+            document.getElementById('point-form-title').innerText = l.ptFormAdd;
+            document.getElementById('point-submit-btn').innerText = l.btnSave;
+        } else {
+            document.getElementById('point-form-title').innerText = l.ptFormEdit;
+            document.getElementById('point-submit-btn').innerText = l.btnUpdate;
+        }
+        document.getElementById('lbl-pt-name').innerText = l.ptName;
+        document.getElementById('point-name').placeholder = l.ptNamePlchldr;
+        document.getElementById('lbl-pt-lft').innerText = l.ptLft;
+        document.getElementById('lbl-pt-lfa').innerText = l.ptLfa;
+        document.getElementById('lbl-pt-fpd').innerText = l.ptFpd;
+        document.getElementById('lbl-pt-fc').innerText = l.ptFc;
+        document.getElementById('lbl-pt-lrt').innerText = l.ptLrt;
+        document.getElementById('lbl-pt-lra').innerText = l.ptLra;
+        document.getElementById('lbl-pt-rpd').innerText = l.ptRpd;
+        document.getElementById('lbl-pt-rc').innerText = l.ptRc;
+
+        // Quick Collection Lang Update
+        document.getElementById('lbl-qc-title').innerText = l.qcTitle;
+        document.getElementById('lbl-qc-point').innerText = l.qcPoint;
+        document.getElementById('lbl-qc-cat').innerText = l.qcCat;
+        document.getElementById('lbl-qc-amount').innerText = l.qcAmount;
+        document.getElementById('btn-qc-submit').innerText = l.qcBtn;
+        document.getElementById('opt-qc-fan').innerText = l.qcOptFan;
+        document.getElementById('opt-qc-reg').innerText = l.qcOptReg;
+        
+        // TA/DA Lang Update
+        if(document.getElementById('tada-id').value === '') {
+            document.getElementById('tada-form-title').innerText = l.tadaFormTitle;
+            document.getElementById('tada-submit-btn').innerText = l.btnSave;
+        } else {
+            document.getElementById('tada-form-title').innerText = l.tadaFormEdit;
+            document.getElementById('tada-submit-btn').innerText = l.btnUpdate;
+        }
+        document.getElementById('lbl-tada-date').innerText = l.tadaDate;
+        document.getElementById('lbl-tada-route').innerText = l.tadaRoute;
+        document.getElementById('lbl-tada-desc').innerText = l.tadaDesc;
+        document.getElementById('lbl-tada-amount').innerText = l.tadaAmount;
+        document.getElementById('th-tada-date').innerText = l.thTadaDate;
+        document.getElementById('th-tada-route').innerText = l.thTadaRoute;
+        document.getElementById('th-tada-desc').innerText = l.thTadaDesc;
+        document.getElementById('th-tada-amount').innerText = l.thTadaAmount;
+        document.getElementById('tada-table-title').innerText = l.tadaTableTitle;
+
+        document.getElementById('price-list-panel-title').innerText = l.priceListPanelTitle;
+        document.getElementById('lbl-add-category').innerText = l.lblAddCategory;
+        
+        if(document.getElementById('edit-category-id').value === '') {
+            document.getElementById('btn-add-cat').innerText = l.btnCatAdd;
+        } else {
+            document.getElementById('btn-add-cat').innerText = l.btnCatUpdate;
+        }
+
+        document.getElementById('lbl-select-category').innerText = l.lblSelectCategory;
+        document.getElementById('lbl-add-product-heading').innerText = l.lblAddProductHeading;
+        document.getElementById('price-list-banner').innerText = l.priceListBanner;
+        document.querySelectorAll('.th-pl-sl').forEach(el=>el.innerText = l.thPlSl);
+        document.getElementById('th-pl-name').innerText = l.thPlName;
+        document.getElementById('th-pl-tp').innerText = l.thPlTp;
+        document.getElementById('th-pl-disc').innerText = l.thPlDisc;
+        document.getElementById('th-pl-etp').innerText = l.thPlEtp;
+        document.getElementById('lbl-pl-input-name').innerText = l.lblPlInputName;
+        document.getElementById('lbl-pl-input-tp').innerText = l.lblPlInputTp;
+        document.getElementById('lbl-global-discount').innerText = l.lblGlobalDiscount;
+
+        if(document.getElementById('edit-product-id').value === '') {
+            document.getElementById('price-submit-btn').innerText = l.btnSave;
+        } else {
+            document.getElementById('price-submit-btn').innerText = l.btnUpdate;
+        }
+
+        document.querySelectorAll('.txt-zoom-size').forEach(el => el.innerText = l.zoomSize);
+        document.querySelectorAll('.btn-zoom-in').forEach(el => el.innerText = l.zoomIn);
+        document.querySelectorAll('.btn-zoom-out').forEach(el => el.innerText = l.zoomOut);
+        document.querySelectorAll('.btn-zoom-reset').forEach(el => el.innerText = l.zoomReset);
+        document.querySelectorAll('.btn-export-excel').forEach(el => el.innerText = l.expExcel);
+        document.querySelectorAll('.btn-save-img').forEach(el => el.innerText = l.saveImg);
+        document.querySelectorAll('.txt-table-view').forEach(el => el.innerText = l.tableView);
+        document.querySelectorAll('.btn-view-sep').forEach(el => el.innerText = l.vSep);
+        document.querySelectorAll('.btn-view-sum').forEach(el => el.innerText = l.vSum);
+        document.querySelectorAll('.btn-view-comb').forEach(el => el.innerText = l.vComb);
+        document.querySelectorAll('.txt-active-col').forEach(el => el.innerText = l.actCol);
+        document.querySelectorAll('.lbl-col-target').forEach(el => el.innerText = l.colTarget);
+        document.querySelectorAll('.lbl-col-achieve').forEach(el => el.innerText = l.colAchieve);
+        document.querySelectorAll('.lbl-col-gap').forEach(el => el.innerText = l.colGap);
+        document.querySelectorAll('.lbl-col-action').forEach(el => el.innerText = l.colAction);
+        document.querySelectorAll('.lbl-col-disc').forEach(el => el.innerText = l.colDiscount);
+
+        document.getElementById('lbl-panel-lt').innerText = l.panelLt;
+        document.getElementById('lbl-panel-la').innerText = l.panelLa;
+        document.getElementById('lbl-panel-pd').innerText = l.panelPd;
+        document.getElementById('lbl-panel-coll').innerText = l.panelColl;
+        document.getElementById('lbl-panel-cd').innerText = l.panelCd;
+
+        document.getElementById('banner-off-fan').innerText = l.bOffFan;
+        document.getElementById('banner-off-reg').innerText = l.bOffReg;
+        document.getElementById('banner-off-sum').innerText = l.bOffSum;
+        document.getElementById('banner-off-comb').innerText = l.bOffComb;
+        
+        document.getElementById('banner-pt-fan').innerText = l.bPtFan;
+        document.getElementById('banner-pt-reg').innerText = l.bPtReg;
+        document.getElementById('banner-pt-sum').innerText = l.bPtSummary;
+        document.getElementById('banner-pt-comb').innerText = l.bPtComb;
+
+        document.querySelectorAll('.class-sl').forEach(el => el.innerText = l.sl);
+        document.querySelectorAll('.class-off-name').forEach(el => el.innerText = l.thOffName);
+        document.querySelectorAll('.th-off-ft').forEach(el => el.innerText = l.thOffFt);
+        document.querySelectorAll('.th-off-fa').forEach(el => el.innerText = l.thOffFa);
+        document.querySelectorAll('.th-off-rt').forEach(el => el.innerText = l.thOffRt);
+        document.querySelectorAll('.th-off-ra').forEach(el => el.innerText = l.thOffRa);
+        document.querySelectorAll('.class-tot-target').forEach(el => el.innerText = l.thOffTotT);
+        document.querySelectorAll('.class-tot-achieve').forEach(el => el.innerText = l.thOffTotA);
+        document.querySelectorAll('.class-tot-gap').forEach(el => el.innerText = l.thOffTotG);
+        document.querySelectorAll('.class-grand-target').forEach(el => el.innerText = l.thOffGrandT);
+        document.querySelectorAll('.class-grand-achieve').forEach(el => el.innerText = l.thOffGrandA);
+        document.querySelectorAll('.class-gap').forEach(el => el.innerText = l.colGap);
+        document.querySelectorAll('.class-action').forEach(el => el.innerText = l.colAction);
+
+        document.querySelectorAll('.class-pt-name').forEach(el => el.innerText = l.thPtName);
+        document.querySelectorAll('.th-pt-lft').forEach(el => el.innerText = l.thPtLft);
+        document.querySelectorAll('.th-pt-lfa').forEach(el => el.innerText = l.thPtLfa);
+        document.querySelectorAll('.th-pt-fpd').forEach(el => el.innerText = l.thPtFpd);
+        document.querySelectorAll('.th-pt-fc').forEach(el => el.innerText = l.thPtFc);
+        document.querySelectorAll('.th-pt-fcd').forEach(el => el.innerText = l.thPtFcd);
+        document.querySelectorAll('.th-pt-lrt').forEach(el => el.innerText = l.thPtLrt);
+        document.querySelectorAll('.th-pt-lra').forEach(el => el.innerText = l.thPtLra);
+        document.querySelectorAll('.th-pt-rpd').forEach(el => el.innerText = l.thPtRpd);
+        document.querySelectorAll('.th-pt-rc').forEach(el => el.innerText = l.thPtRc);
+        document.querySelectorAll('.th-pt-rcd').forEach(el => el.innerText = l.thPtRcd);
+        
+        document.querySelectorAll('.class-tot-lift-target').forEach(el => el.innerText = l.thPtTotT);
+        document.querySelectorAll('.class-tot-lift-achieve').forEach(el => el.innerText = l.thPtTotA);
+        document.querySelectorAll('.class-tot-prev-due').forEach(el => el.innerText = l.thPtTotPD);
+        document.querySelectorAll('.class-up-to-coll').forEach(el => el.innerText = l.thPtUpToColl);
+        document.querySelectorAll('.class-tot-current-due').forEach(el => el.innerText = l.thPtGrandDue);
+
+        if(document.getElementById('th-group-fan')) document.getElementById('th-group-fan').innerText = l.gFan;
+        if(document.getElementById('th-group-reg')) document.getElementById('th-group-reg').innerText = l.gReg;
+        if(document.getElementById('th-group-tot')) document.getElementById('th-group-tot').innerText = l.gTot;
+        document.querySelectorAll('.class-sub-lt').forEach(el => el.innerText = l.subLt);
+        document.querySelectorAll('.class-sub-la').forEach(el => el.innerText = l.subLa);
+        document.querySelectorAll('.class-sub-pd').forEach(el => el.innerText = l.subPd);
+        document.querySelectorAll('.class-sub-coll').forEach(el => el.innerText = l.subColl);
+        document.querySelectorAll('.class-sub-due').forEach(el => el.innerText = l.subDue);
+
+        renderOfficers(officersData);
+        renderPoints(pointsData);
+        updatePointDropdown(pointsData);
+        renderCategories();
+        renderPriceTable();
+        renderTada(tadaData);
+    }
+
+    function changeMonth(val) {
+        selectedMonth = val;
+        renderOfficers(officersData);
+        renderPoints(pointsData);
+        renderTada(tadaData);
+    }
+
+    function switchSection(type) {
+        document.getElementById('section-officer').style.display = 'none';
+        document.getElementById('section-point').style.display = 'none';
+        document.getElementById('section-price-list').style.display = 'none';
+        document.getElementById('section-tada').style.display = 'none';
+
+        document.getElementById('btn-tab-officer').classList.add('inactive');
+        document.getElementById('btn-tab-point').classList.add('inactive');
+        document.getElementById('btn-tab-price').classList.add('inactive');
+        document.getElementById('btn-tab-tada').classList.add('inactive');
+
+        if(type === 'officer') {
+            document.getElementById('section-officer').style.display = 'block';
+            document.getElementById('btn-tab-officer').classList.remove('inactive');
+        } else if(type === 'point') {
+            document.getElementById('section-point').style.display = 'block';
+            document.getElementById('btn-tab-point').classList.remove('inactive');
+        } else if(type === 'price-list') {
+            document.getElementById('section-price-list').style.display = 'block';
+            document.getElementById('btn-tab-price').classList.remove('inactive');
+        } else if(type === 'tada') {
+            document.getElementById('section-tada').style.display = 'block';
+            document.getElementById('btn-tab-tada').classList.remove('inactive');
+        }
+    }
+
+    // ==========================================
+    // Product Categories Logic
+    // ==========================================
+
+    function selectMainCategory(mainCat) {
+        selectedMainCategory = mainCat;
+        document.getElementById('btn-main-lighting').classList.add('inactive');
+        document.getElementById('btn-main-accessories').classList.add('inactive');
+        document.getElementById('btn-main-fan').classList.add('inactive');
+        document.getElementById('btn-main-solar').classList.add('inactive');
+        document.getElementById(`btn-main-${mainCat}`).classList.remove('inactive');
+
+        selectedCategoryId = '';
+        document.getElementById('product-variation-form-block').style.display = 'none';
+        document.getElementById('global-discount-block').style.display = 'none';
+        resetCategoryForm();
+        
+        renderCategories();
+        renderPriceTable();
+    }
+
+    function saveNewCategory() {
+        const input = document.getElementById('category-input-name');
+        const idField = document.getElementById('edit-category-id').value;
+        const name = input.value.trim();
+        if(!name) return;
+
+        if(idField === '') {
+            db.ref('product_categories').push().set({ name: name, discount: 0, mainCategory: selectedMainCategory });
+        } else {
+            db.ref('product_categories/' + idField).update({ name: name });
+            resetCategoryForm();
+        }
+        input.value = '';
+    }
+
+    function editCategory(catId, event) {
+        event.stopPropagation();
+        const cat = productCategoriesData[catId];
+        if(!cat) return;
+        document.getElementById('edit-category-id').value = catId;
+        document.getElementById('category-input-name').value = cat.name;
+        document.getElementById('btn-add-cat').innerText = langDictionary[currentLang].btnCatUpdate;
+    }
+
+    function resetCategoryForm() {
+        document.getElementById('edit-category-id').value = '';
+        document.getElementById('category-input-name').value = '';
+        document.getElementById('btn-add-cat').innerText = langDictionary[currentLang].btnCatAdd;
+    }
+
+    function renderCategories() {
+        const grid = document.getElementById('categoryGridItems');
+        grid.innerHTML = '';
+        
+        Object.keys(productCategoriesData).forEach(key => {
+            const cat = productCategoriesData[key];
+            const catMain = cat.mainCategory || 'lighting';
+            if(catMain !== selectedMainCategory) return;
+            
+            const div = document.createElement('div');
+            div.className = 'category-card' + (selectedCategoryId === key ? ' active' : '');
+            
+            div.innerHTML = `
+                <div onclick="selectCategory('${key}')" style="word-break: break-word;">${cat.name}</div>
+                <button class="category-edit-btn" onclick="editCategory('${key}', event)">✎</button>
+                <button class="category-delete-btn" onclick="deleteCategory('${key}', event)">×</button>
+            `;
+            grid.appendChild(div);
+        });
+    }
+
+    function selectCategory(catId) {
+        selectedCategoryId = catId;
+        renderCategories();
+        document.getElementById('product-variation-form-block').style.display = 'block';
+        document.getElementById('global-discount-block').style.display = 'flex';
+        
+        const currentCategory = productCategoriesData[catId];
+        if (currentCategory) {
+            document.getElementById('global-category-discount').value = currentCategory.discount || 0;
+        }
+
+        resetProductForm();
+        renderPriceTable();
+    }
+
+    function deleteCategory(catId, event) {
+        event.stopPropagation();
+        if(confirm(langDictionary[currentLang].confirmDelCat)) {
+            db.ref('product_categories/' + catId).remove();
+            if(selectedCategoryId === catId) {
+                selectedCategoryId = '';
+                document.getElementById('product-variation-form-block').style.display = 'none';
+                document.getElementById('global-discount-block').style.display = 'none';
+            }
+            if(document.getElementById('edit-category-id').value === catId) resetCategoryForm();
+        }
+    }
+
+    function updateGlobalCategoryDiscount(value) {
+        const disc = parseFloat(value) || 0;
+        if(selectedCategoryId) db.ref(`product_categories/${selectedCategoryId}`).update({ discount: disc });
+    }
+
+    function saveProductVariation() {
+        if(!selectedCategoryId) return;
+        const idField = document.getElementById('edit-product-id').value;
+        const nameField = document.getElementById('price-product-name');
+        const tpField = document.getElementById('price-product-tp');
+        const name = nameField.value.trim();
+        const tp = parseFloat(tpField.value) || 0;
+
+        if(!name || tp <= 0) return;
+
+        if(idField === '') {
+            db.ref(`product_categories/${selectedCategoryId}/products`).push().set({ name: name, tp: tp });
+        } else {
+            db.ref(`product_categories/${selectedCategoryId}/products/${idField}`).update({ name: name, tp: tp });
+        }
+        resetProductForm();
+    }
+
+    function resetProductForm() {
+        document.getElementById('edit-product-id').value = '';
+        document.getElementById('price-product-name').value = '';
+        document.getElementById('price-product-tp').value = '';
+        document.getElementById('price-submit-btn').innerText = langDictionary[currentLang].btnSave;
+    }
+    
+    window.editProductVariationSafe = function(prodId, prodNameBase64, prodTp) {
+        const decodedName = decodeURIComponent(escape(window.atob(prodNameBase64)));
+        document.getElementById('edit-product-id').value = prodId;
+        document.getElementById('price-product-name').value = decodedName;
+        document.getElementById('price-product-tp').value = prodTp;
+        document.getElementById('price-submit-btn').innerText = langDictionary[currentLang].btnUpdate;
+    };
+
+    function deleteProductVariation(prodId) {
+        if(!selectedCategoryId) return;
+        if(confirm(langDictionary[currentLang].confirmDelProd)) {
+            db.ref(`product_categories/${selectedCategoryId}/products/${prodId}`).remove();
+        }
+    }
+
+    function renderPriceTable() {
+        const tbody = document.getElementById('priceTableBody');
+        tbody.innerHTML = '';
+        const l = langDictionary[currentLang];
+
+        if(!selectedCategoryId || !productCategoriesData[selectedCategoryId]) return;
+
+        const category = productCategoriesData[selectedCategoryId];
+        const products = category.products || {};
+        const globalDiscount = category.discount || 0;
+        
+        let index = 1;
+        Object.keys(products).forEach(prodId => {
+            const prod = products[prodId];
+            const etp = prod.tp - (prod.tp * (globalDiscount / 100));
+            const safeNameBase64 = window.btoa(unescape(encodeURIComponent(prod.name || '')));
+
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td class="col-fixed-no" style="font-weight:700; background:#f1f5f9;">${index}</td>
+                <td style="text-align: left; padding-left: 10px; font-weight: 600;">${category.name} - ${prod.name}</td>
+                <td class="amount-td">${prod.tp}</td>
+                <td class="col-disc" style="font-weight: bold; color: #475569;">${globalDiscount}%</td>
+                <td><strong class="amount-td" style="color:var(--price-color);">${Number(etp).toFixed(2)}</strong></td>
+                <td class="col-action">
+                    <button class="action-btn" onclick="editProductVariationSafe('${prodId}', '${safeNameBase64}', ${prod.tp})">${l.btnEdit}</button>
+                    <button class="action-btn" style="color:red;" onclick="deleteProductVariation('${prodId}')">${l.btnDelete}</button>
+                </td>
+            `;
+            tbody.appendChild(row);
+            index++;
+        });
+    }
+
+    function listenToFirebase() {
+        db.ref('officers').on('value', (snapshot) => { officersData = snapshot.val() || {}; renderOfficers(officersData); });
+        db.ref('points').on('value', (snapshot) => { pointsData = snapshot.val() || {}; renderPoints(pointsData); updatePointDropdown(pointsData); });
+        db.ref('tada').on('value', (snapshot) => { tadaData = snapshot.val() || {}; renderTada(tadaData); });
+        
+        db.ref('product_categories').on('value', (snapshot) => {
+            productCategoriesData = snapshot.val() || {};
+            renderCategories();
+            const globalDiscInput = document.getElementById('global-category-discount');
+            if (selectedCategoryId && globalDiscInput && document.activeElement !== globalDiscInput) {
+                if (productCategoriesData[selectedCategoryId]) {
+                    globalDiscInput.value = productCategoriesData[selectedCategoryId].discount || 0;
+                }
+            }
+            renderPriceTable();
+        });
+    }
+
+    function setViewMode(section, mode) {
+        const sepWrapper = document.getElementById(`${section}-separate-wrapper`);
+        const sumWrapper = document.getElementById(`${section}-sum-wrapper`);
+        const combWrapper = document.getElementById(`${section}-combined-wrapper`);
+        
+        const btnSep = document.getElementById(`view-sep-${section}`);
+        const btnSum = document.getElementById(`view-sum-${section}`);
+        const btnComb = document.getElementById(`view-comb-${section}`);
+
+        if(sepWrapper) sepWrapper.style.display = 'none'; 
+        if(sumWrapper) sumWrapper.style.display = 'none'; 
+        if(combWrapper) combWrapper.style.display = 'none';
+        
+        if(btnSep) btnSep.classList.remove('active'); 
+        if(btnSum) btnSum.classList.remove('active'); 
+        if(btnComb) btnComb.classList.remove('active');
+
+        if(mode === 'separate' && sepWrapper) { sepWrapper.style.display = 'block'; btnSep.classList.add('active'); }
+        else if(mode === 'sum' && sumWrapper) { sumWrapper.style.display = 'block'; btnSum.classList.add('active'); }
+        else if(mode === 'combined' && combWrapper) { combWrapper.style.display = 'block'; btnComb.classList.add('active'); }
+    }
+
+    function toggleColumn(sectionId, colClassName, checkbox) {
+        const tables = document.querySelectorAll(`#${sectionId} table`);
+        tables.forEach(table => {
+            if(checkbox.checked) { table.classList.remove('hide-' + colClassName); }
+            else { table.classList.add('hide-' + colClassName); }
+        });
+        if (sectionId === 'section-officer') { renderOfficers(officersData); } 
+        else if (sectionId === 'section-point') { renderPoints(pointsData); }
+        else if (sectionId === 'section-price-list') { renderPriceTable(); }
+    }
+
+    function zoomTable(zoneId, amount) {
+        if(!zoomScales[zoneId]) zoomScales[zoneId] = 1;
+        zoomScales[zoneId] = Math.max(0.5, Math.min(1.5, zoomScales[zoneId] + amount));
+        applyZoom(zoneId);
+    }
+    function zoomReset(zoneId) { zoomScales[zoneId] = 1; applyZoom(zoneId); }
+    function applyZoom(zoneId) {
+        document.getElementById(zoneId).style.zoom = zoomScales[zoneId];
+        document.getElementById(zoneId.replace('zoom-zone', 'zoom-text')).innerText = Math.round(zoomScales[zoneId] * 100) + '%';
+    }
+
+    function formatCurrency(val) {
+        return (currentLang === 'bn' ? '৳' : 'TK ') + val.toLocaleString('en-IN');
+    }
+
+    function renderOfficers(data) {
+        const fanBody = document.getElementById('officer-fan-body');
+        const regBody = document.getElementById('officer-reg-body');
+        const sumBody = document.getElementById('officer-sum-body');
+        const combBody = document.getElementById('officer-combined-body');
+        
+        if(!fanBody) return;
+        fanBody.innerHTML = ''; regBody.innerHTML = ''; sumBody.innerHTML = ''; combBody.innerHTML = '';
+        
+        const isTarget = document.getElementById('chk-off-target') ? document.getElementById('chk-off-target').checked : true;
+        const isAchieve = document.getElementById('chk-off-achieve') ? document.getElementById('chk-off-achieve').checked : true;
+        const isGap = document.getElementById('chk-off-gap') ? document.getElementById('chk-off-gap').checked : true;
+
+        let sumFTarget = 0, sumFAchieve = 0, sumFGap = 0;
+        let sumRTarget = 0, sumRAchieve = 0, sumRGap = 0;
+        let sumTotalTarget = 0, sumTotalAchieve = 0, sumTotalGap = 0;
+
+        const keys = Object.keys(data);
+        const l = langDictionary[currentLang];
+        if(keys.length === 0) {
+            document.getElementById('officer-fan-foot').innerHTML = ''; document.getElementById('officer-reg-foot').innerHTML = '';
+            document.getElementById('officer-sum-foot').innerHTML = ''; document.getElementById('officer-combined-foot').innerHTML = '';
+            return;
+        }
+        
+        let index = 1;
+        keys.forEach((key) => {
+            const row = data[key];
+            const monthData = (row.months && row.months[selectedMonth]) ? row.months[selectedMonth] : { fanTarget: 0, fanAchieve: 0, regTarget: 0, regAchieve: 0 };
+            
+            const fanTarget = Number(monthData.fanTarget) || 0; const fanAchieve = Number(monthData.fanAchieve) || 0;
+            const regTarget = Number(monthData.regTarget) || 0; const regAchieve = Number(monthData.regAchieve) || 0;
+
+            const efFT = isTarget ? fanTarget : 0;
+            const efFA = isAchieve ? fanAchieve : 0;
+            const efRT = isTarget ? regTarget : 0;
+            const efRA = isAchieve ? regAchieve : 0;
+
+            const fanGap = isGap ? (efFT - efFA) : 0; 
+            const regGap = isGap ? (efRT - efRA) : 0;
+            const totalTarget = efFT + efRT; 
+            const totalAchieve = efFA + efRA;
+            const totalGap = isGap ? (totalTarget - totalAchieve) : 0;
+            
+            sumFTarget += efFT; sumFAchieve += efFA; sumFGap += fanGap;
+            sumRTarget += efRT; sumRAchieve += efRA; sumRGap += regGap;
+            sumTotalTarget += totalTarget; sumTotalAchieve += totalAchieve; sumTotalGap += totalGap;
+
+            fanBody.innerHTML += `<tr>
+                <td class="col-fixed-no" style="font-weight:700; background:#f1f5f9;">${index}</td>
+                <td class="col-fixed-name" style="font-weight:600;">${row.name}</td>
+                <td class="col-target amount-td">${formatCurrency(efFT)}</td>
+                <td class="col-achieve amount-td" style="color:#10b981;">${formatCurrency(efFA)}</td>
+                <td class="col-gap amount-td" style="color:#b45309;">${formatCurrency(fanGap)}</td>
+                <td class="col-action"><button class="action-btn" onclick="editOfficer('${key}')">${l.btnEdit}</button> <button class="action-btn" style="color:red;" onclick="deleteOfficer('${key}')">${l.btnDelete}</button></td>
+            </tr>`;
+
+            regBody.innerHTML += `<tr>
+                <td class="col-fixed-no" style="font-weight:700; background:#f1f5f9;">${index}</td>
+                <td class="col-fixed-name" style="font-weight:600;">${row.name}</td>
+                <td class="col-target amount-td">${formatCurrency(efRT)}</td>
+                <td class="col-achieve amount-td" style="color:#6366f1;">${formatCurrency(efRA)}</td>
+                <td class="col-gap amount-td" style="color:#b45309;">${formatCurrency(regGap)}</td>
+                <td class="col-action"><button class="action-btn" onclick="editOfficer('${key}')">${l.btnEdit}</button> <button class="action-btn" style="color:red;" onclick="deleteOfficer('${key}')">${l.btnDelete}</button></td>
+            </tr>`;
+
+            sumBody.innerHTML += `<tr>
+                <td class="col-fixed-no" style="font-weight:700; background:#f1f5f9;">${index}</td>
+                <td class="col-fixed-name" style="font-weight:600;">${row.name}</td>
+                <td class="col-target amount-td">${formatCurrency(totalTarget)}</td>
+                <td class="col-achieve amount-td" style="color:#10b981;">${formatCurrency(totalAchieve)}</td>
+                <td class="col-gap amount-td" style="color:#ea580c;">${formatCurrency(totalGap)}</td>
+                <td class="col-action"><button class="action-btn" onclick="editOfficer('${key}')">${l.btnEdit}</button> <button class="action-btn" style="color:red;" onclick="deleteOfficer('${key}')">${l.btnDelete}</button></td>
+            </tr>`;
+
+            combBody.innerHTML += `<tr>
+                <td class="col-fixed-no" style="font-weight:700; background:#f1f5f9;">${index}</td>
+                <td class="col-fixed-name" style="font-weight:600;">${row.name}</td>
+                <td class="col-target amount-td">${formatCurrency(efFT)}</td>
+                <td class="col-achieve amount-td" style="color:#10b981;">${formatCurrency(efFA)}</td>
+                <td class="col-target amount-td">${formatCurrency(efRT)}</td>
+                <td class="col-achieve amount-td" style="color:#6366f1;">${formatCurrency(efRA)}</td>
+                <td class="col-target amount-td" style="background:#fff7ed; color:#4f46e5;">${formatCurrency(totalTarget)}</td>
+                <td class="col-achieve amount-td" style="background:#fff7ed; color:#ea580c;">${formatCurrency(totalAchieve)}</td>
+                <td class="col-action"><button class="action-btn" onclick="editOfficer('${key}')">${l.btnEdit}</button> <button class="action-btn" style="color:red;" onclick="deleteOfficer('${key}')">${l.btnDelete}</button></td>
+            </tr>`;
+            index++;
         });
 
-        /* 👁️ পেজ ভিজিট ট্র্যাক করার ফাংশন */
-        function trackAndDisplayPageViews() {
-            const visitsRef = db.ref('page_views');
+        document.getElementById('officer-fan-foot').innerHTML = `<tr><th colspan="2" style="text-align:right; padding-right:15px;">${l.total}</th><th class="col-target">${formatCurrency(sumFTarget)}</th><th class="col-achieve">${formatCurrency(sumFAchieve)}</th><th class="col-gap">${formatCurrency(sumFGap)}</th><th class="col-action"></th></tr>`;
+        document.getElementById('officer-reg-foot').innerHTML = `<tr><th colspan="2" style="text-align:right; padding-right:15px;">${l.total}</th><th class="col-target">${formatCurrency(sumRTarget)}</th><th class="col-achieve">${formatCurrency(sumRAchieve)}</th><th class="col-gap">${formatCurrency(sumRGap)}</th><th class="col-action"></th></tr>`;
+        document.getElementById('officer-sum-foot').innerHTML = `<tr><th colspan="2" style="text-align:right; padding-right:15px;">${l.total}</th><th class="col-target">${formatCurrency(sumTotalTarget)}</th><th class="col-achieve">${formatCurrency(sumTotalAchieve)}</th><th class="col-gap">${formatCurrency(sumTotalGap)}</th><th class="col-action"></th></tr>`;
+        document.getElementById('officer-combined-foot').innerHTML = `<tr><th colspan="2" style="text-align:right; padding-right:15px;">${l.total}</th><th class="col-target">${formatCurrency(sumFTarget)}</th><th class="col-achieve">${formatCurrency(sumFAchieve)}</th><th class="col-target">${formatCurrency(sumRTarget)}</th><th class="col-achieve">${formatCurrency(sumRAchieve)}</th><th class="col-target">${formatCurrency(sumTotalTarget)}</th><th class="col-achieve">${formatCurrency(sumTotalAchieve)}</th><th class="col-action"></th></tr>`;
+    }
 
-            // ১. প্রতিবার পেজ ওপেন হলে কাউন্ট ১ বাড়াবে
-            visitsRef.transaction((currentViews) => {
-                return (currentViews || 0) + 1;
-            });
+    // Update Dropdown List for Quick Collection Form
+    function updatePointDropdown(data) {
+        const select = document.getElementById('qc-point-select');
+        const currentVal = select.value;
+        const l = langDictionary[currentLang];
+        select.innerHTML = `<option value="">${l.qcSelectPoint}</option>`;
+        Object.keys(data).forEach(key => {
+            select.innerHTML += `<option value="${key}">${data[key].name}</option>`;
+        });
+        if(data[currentVal]) select.value = currentVal;
+    }
 
-            // ২. রিয়েল-টাইমে ভিজিটর সংখ্যা আপডেট দেখাবে
-            visitsRef.on('value', (snapshot) => {
-                const totalViews = snapshot.val() || 0;
-                const viewElem = document.getElementById('page-visit-count');
-                if (viewElem) {
-                    viewElem.innerText = totalViews.toLocaleString('bn-BD'); // বাংলায় সংখ্যা ফরম্যাট
-                }
-            });
+    function renderPoints(data) {
+        const fanBody = document.getElementById('point-fan-body');
+        const regBody = document.getElementById('point-reg-body');
+        const sumBody = document.getElementById('point-sum-body');
+        const combBody = document.getElementById('point-combined-body');
+        
+        if(!fanBody) return;
+        fanBody.innerHTML = ''; regBody.innerHTML = ''; sumBody.innerHTML = ''; combBody.innerHTML = '';
+
+        const isTarget = document.getElementById('chk-pt-target') ? document.getElementById('chk-pt-target').checked : true;
+        const isAchieve = document.getElementById('chk-pt-achieve') ? document.getElementById('chk-pt-achieve').checked : true;
+        const isPdue = document.getElementById('chk-pt-pdue') ? document.getElementById('chk-pt-pdue').checked : true;
+        const isColl = document.getElementById('chk-pt-coll') ? document.getElementById('chk-pt-coll').checked : true;
+        const isCdue = document.getElementById('chk-pt-cdue') ? document.getElementById('chk-pt-cdue').checked : true;
+
+        let sumFT=0, sumFA=0, sumFPD=0, sumFC=0, sumFCD=0;
+        let sumRT=0, sumRA=0, sumRPD=0, sumRC=0, sumRCD=0;
+        let sumTotT=0, sumTotA=0, sumTotPD=0, sumTotC=0, sumTotCD=0;
+
+        const keys = Object.keys(data);
+        const l = langDictionary[currentLang];
+        if(keys.length === 0) {
+            document.getElementById('point-fan-foot').innerHTML = ''; document.getElementById('point-reg-foot').innerHTML = '';
+            document.getElementById('point-sum-foot').innerHTML = ''; document.getElementById('point-combined-foot').innerHTML = '';
+            return;
         }
-
-        function toggleMainColumn(colClass, isVisible) {
-            columnStates[colClass] = isVisible;
-            const elements = document.querySelectorAll(`.${colClass}`);
-            elements.forEach(el => {
-                if (isVisible) {
-                    el.classList.remove('col-hidden');
-                } else {
-                    el.classList.add('col-hidden');
-                }
-            });
-        }
-
-        function toggleActionColumn(isVisible) {
-            const actionElements = document.querySelectorAll('.col-action');
-            actionElements.forEach(el => {
-                if (isVisible) {
-                    el.style.setProperty('display', 'table-cell', 'important');
-                } else {
-                    el.style.setProperty('display', 'none', 'important');
-                }
-            });
-        }
-
-        function applyColumnVisibility() {
-            for (let colClass in columnStates) {
-                toggleMainColumn(colClass, columnStates[colClass]);
-            }
-            const actionChk = document.getElementById('chk-col-action');
-            if (actionChk) {
-                toggleActionColumn(actionChk.checked);
-            }
-        }
-
-        function setReportMode(mode) {
-            currentMode = mode;
-            const btnMonthly = document.getElementById('btn-mode-monthly');
-            const btnDaily = document.getElementById('btn-mode-daily');
-            const btnBoth = document.getElementById('btn-mode-both');
-
-            const monthContainer = document.getElementById('container-month-select');
-            const dateContainer = document.getElementById('container-date-select');
-
-            const blockMonthly = document.getElementById('block-monthly');
-            const blockDaily = document.getElementById('block-daily');
-
-            const regValT = document.getElementById('container-reg-val-target');
-            const regValA = document.getElementById('container-reg-val-achieve');
-            const fanValT = document.getElementById('container-fan-val-target');
-            const fanValA = document.getElementById('container-fan-val-achieve');
-            
-            const dailyValT = document.getElementById('container-daily-val-target');
-            const dailyValA = document.getElementById('container-daily-val-achieve');
-            const deliveryInputContainer = document.getElementById('container-delivery-input');
-
-            const pgMonthlyTarget = document.getElementById('pg-monthly-target');
-            const pgMonthlyAchieve = document.getElementById('pg-monthly-achieve');
-            const pgDailyLighting = document.getElementById('pg-daily-lighting');
-            const pgDailyAccessories = document.getElementById('pg-daily-accessories');
-            const pgDailyFan = document.getElementById('pg-daily-fan');
-
-            const lblDelivery = document.getElementById('lbl-chk-delivery');
-
-            btnMonthly.className = "bg-teal-600 hover:bg-teal-700 text-white px-3 py-1.5 rounded-lg text-sm font-semibold transition";
-            btnDaily.className = "bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-lg text-sm font-semibold transition";
-            btnBoth.className = "bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-sm font-semibold transition";
-
-            if (mode === 'daily') {
-                btnDaily.className = "bg-amber-800 border border-amber-400 text-white px-3 py-1.5 rounded-lg text-sm font-semibold transition";
-                monthContainer.classList.add('hidden');
-                dateContainer.classList.remove('hidden');
-
-                blockMonthly.classList.add('hidden');
-                blockDaily.classList.remove('hidden');
-
-                regValT.classList.add('hidden');
-                regValA.classList.add('hidden');
-                fanValT.classList.add('hidden');
-                fanValA.classList.add('hidden');
-
-                dailyValT.classList.remove('hidden');
-                dailyValA.classList.remove('hidden');
-                deliveryInputContainer.classList.remove('hidden');
-
-                pgMonthlyTarget.classList.add('hidden');
-                pgMonthlyAchieve.classList.add('hidden');
-                pgDailyLighting.classList.remove('hidden');
-                pgDailyAccessories.classList.remove('hidden');
-                pgDailyFan.classList.remove('hidden');
-
-                lblDelivery.classList.remove('hidden');
-
-            } else if (mode === 'both') {
-                btnBoth.className = "bg-indigo-900 border border-indigo-400 text-white px-3 py-1.5 rounded-lg text-sm font-semibold transition";
-                monthContainer.classList.remove('hidden');
-                dateContainer.classList.remove('hidden');
-
-                blockMonthly.classList.remove('hidden');
-                blockDaily.classList.remove('hidden');
-
-                regValT.classList.remove('hidden');
-                regValA.classList.remove('hidden');
-                fanValT.classList.remove('hidden');
-                fanValA.classList.remove('hidden');
-
-                dailyValT.classList.remove('hidden');
-                dailyValA.classList.remove('hidden');
-                deliveryInputContainer.classList.remove('hidden');
-
-                pgMonthlyTarget.classList.remove('hidden');
-                pgMonthlyAchieve.classList.remove('hidden');
-                pgDailyLighting.classList.remove('hidden');
-                pgDailyAccessories.classList.remove('hidden');
-                pgDailyFan.classList.remove('hidden');
-
-                lblDelivery.classList.remove('hidden');
-
-            } else {
-                btnMonthly.className = "bg-teal-900 border border-teal-500 text-white px-3 py-1.5 rounded-lg text-sm font-semibold transition";
-                monthContainer.classList.remove('hidden');
-                dateContainer.classList.add('hidden');
-
-                blockMonthly.classList.remove('hidden');
-                blockDaily.classList.add('hidden');
-
-                regValT.classList.remove('hidden');
-                regValA.classList.remove('hidden');
-                fanValT.classList.remove('hidden');
-                fanValA.classList.remove('hidden');
-
-                dailyValT.classList.add('hidden');
-                dailyValA.classList.add('hidden');
-                deliveryInputContainer.classList.add('hidden');
-
-                pgMonthlyTarget.classList.remove('hidden');
-                pgMonthlyAchieve.classList.remove('hidden');
-                pgDailyLighting.classList.add('hidden');
-                pgDailyAccessories.classList.add('hidden');
-                pgDailyFan.classList.add('hidden');
-
-                lblDelivery.classList.add('hidden');
-            }
-
-            renderAllTables();
-        }
-
-        function initFirebaseListeners() {
-            db.ref('field_officers').on('value', snapshot => {
-                officersData = snapshot.val() || {};
-                renderAllTables();
-            });
-        }
-
-        function renderAllTables() {
-            renderMonthlyTable();
-            renderDailyTable();
-            applyColumnVisibility();
-        }
-
-        /* 🟢 সাধারণ অ্যাচিভমেন্ট স্টাইল ফাংশন */
-        function getAchievementStyle(target, achievement) {
-            if (target <= 0) return '';
-            const pct = (achievement / target) * 100;
-            
-            if (pct >= 100) {
-                return 'cell-green-achieved'; 
-            } else if (pct >= 90) {
-                return 'cell-green-light';    
-            } else if (pct >= 80) {
-                return 'cell-yellow-alert';   
-            } else {
-                return 'cell-red-soft';       
-            }
-        }
-
-        /* 🛒 রিটেইল কলামের জন্য অ্যাচিভমেন্ট স্টাইল ফাংশন (৬০% অর্জন হলেই সবুজ দেখাবে) */
-        function getRetailAchievementStyle(target, achievement) {
-            if (target <= 0) return '';
-            const pct = (achievement / target) * 100;
-            
-            if (pct >= 60) {
-                return 'cell-green-achieved'; 
-            } else if (pct >= 50) {
-                return 'cell-green-light';    
-            } else if (pct >= 40) {
-                return 'cell-yellow-alert';   
-            } else {
-                return 'cell-red-soft';       
-            }
-        }
-
-        /* 📊 মার্ক গণনা করার লজিক ফাংশন (IF logic) */
-        function calculateMonthlyMarks(imsPct, memoPct, retailPct, pgPct) {
-            let achMark = 0;
-            if (imsPct >= 100) achMark = 55;
-            else if (imsPct >= 90) achMark = 45;
-            else if (imsPct >= 80) achMark = 35;
-            else if (imsPct >= 70) achMark = 25;
-            else achMark = 0;
-
-            let memoMark = 0;
-            if (memoPct >= 100) memoMark = 15;
-            else if (memoPct >= 90) memoMark = 12;
-            else if (memoPct >= 80) memoMark = 8;
-            else if (memoPct >= 70) memoMark = 5;
-            else memoMark = 0;
-
-            let retailMark = 0;
-            if (retailPct >= 60) retailMark = 15;
-            else if (retailPct >= 50) retailMark = 12;
-            else if (retailPct >= 40) retailMark = 8;
-            else if (retailPct >= 30) retailMark = 5;
-            else retailMark = 0;
-
-            let pgMark = 0;
-            if (pgPct >= 100) pgMark = 15;
-            else if (pgPct >= 90) pgMark = 12;
-            else if (pgPct >= 80) pgMark = 8;
-            else if (pgPct >= 70) pgMark = 5;
-            else pgMark = 0;
-
-            return achMark + memoMark + retailMark + pgMark;
-        }
-
-        function renderMonthlyTable() {
-            const tbody = document.getElementById('tbody-monthly');
-            tbody.innerHTML = '';
-
-            let idx = 1;
-            let totRegT = 0, totRegA = 0;
-            let totFanT = 0, totFanA = 0;
-            let totPgT = 0, totPgA = 0;
-            let totRetT = 0, totRetA = 0;
-            let totMemT = 0, totMemA = 0;
-            let officerCount = 0;
-
-            for (let key in officersData) {
-                officerCount++;
-                const off = officersData[key];
-                const mData = (off.months && off.months[selectedMonth]) ? off.months[selectedMonth] : {};
-
-                const regT = Number(mData.regValueTarget) || 0;
-                const regA = Number(mData.regValueAchieve) || 0;
-                const regPct = regT > 0 ? ((regA / regT) * 100).toFixed(1) : '0.0';
-                const regStyle = getAchievementStyle(regT, regA);
-
-                const fanT = Number(mData.fanValueTarget) || 0;
-                const fanA = Number(mData.fanValueAchieve) || 0;
-                const fanPct = fanT > 0 ? ((fanA / fanT) * 100).toFixed(1) : '0.0';
-                const fanStyle = getAchievementStyle(fanT, fanA);
-
-                const totalImsTarget = regT + fanT;
-                const totalImsAchieve = regA + fanA;
-                const totalImsPctVal = totalImsTarget > 0 ? ((totalImsAchieve / totalImsTarget) * 100) : 0;
-                const totalImsPct = totalImsPctVal.toFixed(1);
-                const totalImsStyle = getAchievementStyle(totalImsTarget, totalImsAchieve);
-
-                const pgT = Number(mData.pgTarget) || 0;
-                const pgA = Number(mData.pgAchieve) || 0;
-                const pgPctVal = pgT > 0 ? ((pgA / pgT) * 100) : 0;
-                const pgPct = pgPctVal.toFixed(1);
-                const pgStyle = getAchievementStyle(pgT, pgA);
-
-                const retT = Number(mData.retailTarget) || 0;
-                const retA = Number(mData.retailAchieve) || 0;
-                const retPctVal = retT > 0 ? ((retA / retT) * 100) : 0;
-                // 🛒 রিটেইল কলামের জন্য ৬০% অ্যাচিভমেন্ট স্টাইল
-                const retStyle = getRetailAchievementStyle(retT, retA);
-
-                const memT = Number(mData.memoTarget) || 0;
-                const memA = Number(mData.memoAchieve) || 0;
-                const memPctVal = memT > 0 ? ((memA / memT) * 100) : 0;
-                const memStyle = getAchievementStyle(memT, memA);
-
-                const calculatedMark = calculateMonthlyMarks(totalImsPctVal, memPctVal, retPctVal, pgPctVal);
-
-                totRegT += regT; totRegA += regA;
-                totFanT += fanT; totFanA += fanA;
-                totPgT += pgT; totPgA += pgA;
-                totRetT += retT; totRetA += retA;
-                totMemT += memT; totMemA += memA;
-
-                tbody.innerHTML += `
-                    <tr>
-                        <td>${idx}</td>
-                        <td class="font-bold text-slate-900 text-left col-grp-end whitespace-nowrap">${off.name}</td>
-                        
-                        <td class="col-grp-start mcol-value">${regT}</td>
-                        <td class="${regStyle} mcol-value">${regA}</td>
-                        <td class="${regStyle} col-grp-end mcol-value">${regPct}%</td>
-                        
-                        <td class="col-grp-start mcol-value">${fanT}</td>
-                        <td class="${fanStyle} mcol-value">${fanA}</td>
-                        <td class="${fanStyle} col-grp-end mcol-value">${fanPct}%</td>
-
-                        <td class="${totalImsStyle} col-grp-start col-grp-end mcol-value font-bold">${totalImsPct}%</td>
-                        
-                        <td class="col-grp-start mcol-pg">${pgT}</td>
-                        <td class="${pgStyle} mcol-pg">${pgA}</td>
-                        <td class="${pgStyle} col-grp-end mcol-pg">${pgPct}%</td>
-                        
-                        <td class="col-grp-start mcol-retail">${retT}</td>
-                        <td class="${retStyle} mcol-retail">${retA}</td>
-                        <td class="${retStyle} col-grp-end mcol-retail">${retPctVal.toFixed(1)}%</td>
-                        
-                        <td class="col-grp-start mcol-memo">${memT}</td>
-                        <td class="${memStyle} mcol-memo">${memA}</td>
-                        <td class="${memStyle} col-grp-end mcol-memo">${memPctVal.toFixed(1)}%</td>
-                        
-                        <td class="col-grp-start col-grp-end mcol-mark font-bold bg-amber-50 text-amber-900">${calculatedMark}</td>
-
-                        <td class="col-action space-x-1 whitespace-nowrap">
-                            <button onclick="editOfficer('${key}')" class="bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 px-2.5 py-1 rounded text-xs font-bold transition">এডিট</button>
-                            <button onclick="deleteOfficer('${key}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-1 rounded text-xs font-bold transition">ডিলিট</button>
-                        </td>
-                    </tr>`;
-                idx++;
-            }
-
-            if (officerCount > 0) {
-                const totRegPct = totRegT > 0 ? ((totRegA / totRegT) * 100).toFixed(1) : '0.0';
-                const totFanPct = totFanT > 0 ? ((totFanA / totFanT) * 100).toFixed(1) : '0.0';
-
-                const grandImsT = totRegT + totFanT;
-                const grandImsA = totRegA + totFanA;
-                const grandImsPctVal = grandImsT > 0 ? ((grandImsA / grandImsT) * 100) : 0;
-                const grandImsPct = grandImsPctVal.toFixed(1);
-
-                const totPgPctVal = totPgT > 0 ? ((totPgA / totPgT) * 100) : 0;
-                const totPgPct = totPgPctVal.toFixed(1);
-
-                const totRetPctVal = totRetT > 0 ? ((totRetA / totRetT) * 100) : 0;
-                const totRetPct = totRetPctVal.toFixed(1);
-
-                const totMemPctVal = totMemT > 0 ? ((totMemA / totMemT) * 100) : 0;
-                const totMemPct = totMemPctVal.toFixed(1);
-
-                const grandMark = calculateMonthlyMarks(grandImsPctVal, totMemPctVal, totRetPctVal, totPgPctVal);
-
-                tbody.innerHTML += `
-                    <tr class="bg-slate-100 font-bold border-t-2 border-slate-500">
-                        <td colspan="2" class="text-right font-bold text-slate-900 col-grp-end">সর্বমোট:</td>
-                        
-                        <td class="col-grp-start mcol-value">${totRegT}</td>
-                        <td class="mcol-value">${totRegA}</td>
-                        <td class="text-teal-800 font-bold col-grp-end mcol-value">${totRegPct}%</td>
-                        
-                        <td class="col-grp-start mcol-value">${totFanT}</td>
-                        <td class="mcol-value">${totFanA}</td>
-                        <td class="text-teal-800 font-bold col-grp-end mcol-value">${totFanPct}%</td>
-
-                        <td class="text-teal-900 font-extrabold bg-teal-100 col-grp-start col-grp-end mcol-value">${grandImsPct}%</td>
-                        
-                        <td class="col-grp-start mcol-pg">${totPgT}</td>
-                        <td class="mcol-pg">${totPgA}</td>
-                        <td class="text-teal-800 font-bold col-grp-end mcol-pg">${totPgPct}%</td>
-                        
-                        <td class="col-grp-start mcol-retail">${totRetT}</td>
-                        <td class="mcol-retail">${totRetA}</td>
-                        <td class="text-teal-800 font-bold col-grp-end mcol-retail">${totRetPct}%</td>
-                        
-                        <td class="col-grp-start mcol-memo">${totMemT}</td>
-                        <td class="mcol-memo">${totMemA}</td>
-                        <td class="text-teal-800 font-bold col-grp-end mcol-memo">${totMemPct}%</td>
-                        
-                        <td class="text-amber-900 font-extrabold bg-amber-100 col-grp-start col-grp-end mcol-mark">${grandMark}</td>
-
-                        <td class="col-action"></td>
-                    </tr>`;
-            }
-        }
-
-        function renderDailyTable() {
-            const tbody = document.getElementById('tbody-daily');
-            tbody.innerHTML = '';
-
-            let idx = 1;
-            let totValT = 0, totValA = 0, totDelivVal = 0;
-            let totPgLighting = 0, totPgAccessories = 0, totPgFan = 0;
-            let totRetT = 0, totRetA = 0;
-            let totMemT = 0, totMemA = 0;
-            let officerCount = 0;
-
-            for (let key in officersData) {
-                officerCount++;
-                const off = officersData[key];
-                const dData = (off.daily && off.daily[selectedDate]) ? off.daily[selectedDate] : {};
-
-                const valT = Number(dData.dailyValueTarget) || 0;
-                const valA = Number(dData.dailyValueAchieve) || 0;
-                const valPctNum = valT > 0 ? ((valA / valT) * 100) : 0;
-                const valPct = valT > 0 ? valPctNum.toFixed(1) : '0.0';
-                
-                const delivVal = Number(dData.deliveryValue) || 0;
-
-                const pgLighting = Number(dData.pgLighting) || 0;
-                const pgAccessories = Number(dData.pgAccessories) || 0;
-                const pgFan = Number(dData.pgFan) || 0;
-
-                const retT = Number(dData.retailTarget) || 0;
-                const retA = Number(dData.retailAchieve) || 0;
-
-                const memT = Number(dData.memoTarget) || 0;
-                const memA = Number(dData.memoAchieve) || 0;
-
-                totValT += valT; totValA += valA; totDelivVal += delivVal;
-                totPgLighting += pgLighting; totPgAccessories += pgAccessories; totPgFan += pgFan;
-                totRetT += retT; totRetA += retA;
-                totMemT += memT; totMemA += memA;
-
-                const isValueRed = (valT > 0 && valPctNum < 80);
-                const isLightingRed = (pgLighting < 3);
-                const isAccessoriesRed = (pgAccessories < 3);
-                const isFanRed = (pgFan === 0);
-                const isMemoRed = (memA < 6);
-
-                const valStyle = isValueRed ? 'cell-red-alert' : getAchievementStyle(valT, valA);
-                // 🛒 রিটেইল কলামের জন্য ৬০% অ্যাচিভমেন্ট স্টাইল
-                const retStyle = getRetailAchievementStyle(retT, retA);
-                const memStyle = isMemoRed ? 'cell-red-alert' : getAchievementStyle(memT, memA);
-
-                const isLightingGreen = (pgLighting >= 3);
-                const isAccessoriesGreen = (pgAccessories >= 3);
-                const isFanGreen = (pgFan >= 1);
-
-                tbody.innerHTML += `
-                    <tr>
-                        <td>${idx}</td>
-                        <td class="font-bold text-slate-900 text-left col-grp-end whitespace-nowrap">${off.name}</td>
-                        
-                        <td class="col-grp-start mcol-value">${valT}</td>
-                        <td class="${valStyle} mcol-value">${valA}</td>
-                        <td class="${valStyle} col-grp-end mcol-value">${valPct}%</td>
-                        
-                        <td class="font-bold text-slate-900 bg-amber-50/40 col-grp-start col-grp-end mcol-delivery">${delivVal}</td>
-                        
-                        <td class="${isLightingRed ? 'cell-red-alert' : (isLightingGreen ? 'cell-green-achieved' : '')} col-grp-start mcol-pg">${pgLighting}</td>
-                        <td class="${isAccessoriesRed ? 'cell-red-alert' : (isAccessoriesGreen ? 'cell-green-achieved' : '')} mcol-pg">${pgAccessories}</td>
-                        <td class="${isFanRed ? 'cell-red-alert' : (isFanGreen ? 'cell-green-achieved' : '')} col-grp-end mcol-pg">${pgFan}</td>
-                        
-                        <td class="col-grp-start mcol-retail">${retT}</td>
-                        <td class="${retStyle} mcol-retail">${retA}</td>
-                        <td class="${retStyle} col-grp-end mcol-retail">${retT > 0 ? ((retA/retT)*100).toFixed(1) : '0.0'}%</td>
-                        
-                        <td class="col-grp-start mcol-memo">${memT}</td>
-                        <td class="${memStyle} mcol-memo">${memA}</td>
-                        <td class="${memStyle} col-grp-end mcol-memo">${memT > 0 ? ((memA/memT)*100).toFixed(1) : '0.0'}%</td>
-                        
-                        <td class="col-action space-x-1 whitespace-nowrap">
-                            <button onclick="editOfficer('${key}')" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 px-2.5 py-1 rounded text-xs font-bold transition">এডিট</button>
-                            <button onclick="deleteOfficer('${key}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-1 rounded text-xs font-bold transition">ডিলিট</button>
-                        </td>
-                    </tr>`;
-                idx++;
-            }
-
-            if (officerCount > 0) {
-                const totValPct = totValT > 0 ? ((totValA / totValT) * 100).toFixed(1) : '0.0';
-                const totRetPct = totRetT > 0 ? ((totRetA / totRetT) * 100).toFixed(1) : '0.0';
-                const totMemPct = totMemT > 0 ? ((totMemA / totMemT) * 100).toFixed(1) : '0.0';
-
-                tbody.innerHTML += `
-                    <tr class="bg-slate-100 font-bold border-t-2 border-slate-500">
-                        <td colspan="2" class="text-right font-bold text-slate-900 col-grp-end">সর্বমোট:</td>
-                        
-                        <td class="col-grp-start mcol-value">${totValT}</td>
-                        <td class="mcol-value">${totValA}</td>
-                        <td class="text-amber-800 font-bold col-grp-end mcol-value">${totValPct}%</td>
-                        
-                        <td class="text-slate-900 font-bold col-grp-start col-grp-end mcol-delivery">${totDelivVal}</td>
-                        
-                        <td class="text-slate-900 font-bold col-grp-start mcol-pg">${totPgLighting}</td>
-                        <td class="text-slate-900 font-bold mcol-pg">${totPgAccessories}</td>
-                        <td class="text-slate-900 font-bold col-grp-end mcol-pg">${totPgFan}</td>
-                        
-                        <td class="col-grp-start mcol-retail">${totRetT}</td>
-                        <td class="mcol-retail">${totRetA}</td>
-                        <td class="text-amber-800 font-bold col-grp-end mcol-retail">${totRetPct}%</td>
-                        
-                        <td class="col-grp-start mcol-memo">${totMemT}</td>
-                        <td class="mcol-memo">${totMemA}</td>
-                        <td class="text-amber-800 font-bold col-grp-end mcol-memo">${totMemPct}%</td>
-                        
-                        <td class="col-action"></td>
-                    </tr>`;
-            }
-        }
-
-        function resetForm() {
-            document.getElementById('officer-form').reset();
-            document.getElementById('officer-id').value = '';
-            document.getElementById('form-title').innerText = "ফিল্ড অফিসার তথ্য যোগ / আপডেট করুন";
-            document.getElementById('submit-btn').innerText = "সংরক্ষণ করুন";
-        }
-
-        function saveOfficerData(e) {
-            e.preventDefault();
-            const id = document.getElementById('officer-id').value;
-            const name = document.getElementById('officer-name').value;
-            
-            const monthEntryData = {
-                regValueTarget: Number(document.getElementById('reg-value-target').value) || 0,
-                regValueAchieve: Number(document.getElementById('reg-value-achieve').value) || 0,
-                fanValueTarget: Number(document.getElementById('fan-value-target').value) || 0,
-                fanValueAchieve: Number(document.getElementById('fan-value-achieve').value) || 0,
-                pgTarget: Number(document.getElementById('pg-target').value) || 0,
-                pgAchieve: Number(document.getElementById('pg-achieve').value) || 0,
-                retailTarget: Number(document.getElementById('retail-target').value) || 0,
-                retailAchieve: Number(document.getElementById('retail-achieve').value) || 0,
-                memoTarget: Number(document.getElementById('memo-target').value) || 0,
-                memoAchieve: Number(document.getElementById('memo-achieve').value) || 0
+        
+        let index = 1;
+        keys.forEach((key) => {
+            const row = data[key];
+            const monthData = (row.months && row.months[selectedMonth]) ? row.months[selectedMonth] : {
+                liftFanTarget: 0, liftFanAchieve: 0, liftFanPrevDue: 0, liftFanCollection: 0,
+                liftRegTarget: 0, liftRegAchieve: 0, liftRegPrevDue: 0, liftRegCollection: 0
             };
-
-            const dailyEntryData = {
-                dailyValueTarget: Number(document.getElementById('daily-value-target').value) || 0,
-                dailyValueAchieve: Number(document.getElementById('daily-value-achieve').value) || 0,
-                deliveryValue: Number(document.getElementById('delivery-value').value) || 0,
-                pgLighting: Number(document.getElementById('pg-lighting').value) || 0,
-                pgAccessories: Number(document.getElementById('pg-accessories').value) || 0,
-                pgFan: Number(document.getElementById('pg-fan').value) || 0,
-                retailTarget: Number(document.getElementById('retail-target').value) || 0,
-                retailAchieve: Number(document.getElementById('retail-achieve').value) || 0,
-                memoTarget: Number(document.getElementById('memo-target').value) || 0,
-                memoAchieve: Number(document.getElementById('memo-achieve').value) || 0
-            };
-
-            if (currentMode === 'daily') {
-                if (id === '') {
-                    db.ref('field_officers').push().set({ 
-                        name: name, 
-                        daily: { [selectedDate]: dailyEntryData } 
-                    });
-                } else {
-                    db.ref(`field_officers/${id}`).update({ name: name });
-                    db.ref(`field_officers/${id}/daily/${selectedDate}`).set(dailyEntryData);
-                }
-            } else if (currentMode === 'both') {
-                if (id === '') {
-                    db.ref('field_officers').push().set({ 
-                        name: name, 
-                        months: { [selectedMonth]: monthEntryData },
-                        daily: { [selectedDate]: dailyEntryData } 
-                    });
-                } else {
-                    db.ref(`field_officers/${id}`).update({ name: name });
-                    db.ref(`field_officers/${id}/months/${selectedMonth}`).set(monthEntryData);
-                    db.ref(`field_officers/${id}/daily/${selectedDate}`).set(dailyEntryData);
-                }
-            } else {
-                if (id === '') {
-                    db.ref('field_officers').push().set({ name: name, months: { [selectedMonth]: monthEntryData } });
-                } else {
-                    db.ref(`field_officers/${id}`).update({ name: name });
-                    db.ref(`field_officers/${id}/months/${selectedMonth}`).set(monthEntryData);
-                }
-            }
-            resetForm();
-        }
-
-        function editOfficer(key) {
-            const row = officersData[key]; if (!row) return;
             
-            const mData = (row.months && row.months[selectedMonth]) ? row.months[selectedMonth] : {};
-            const dData = (row.daily && row.daily[selectedDate]) ? row.daily[selectedDate] : {};
+            const lFT = Number(monthData.liftFanTarget)||0; const lFA = Number(monthData.liftFanAchieve)||0;
+            const lFPD = Number(monthData.liftFanPrevDue)||0; const lFC = Number(monthData.liftFanCollection)||0;
+            const lRT = Number(monthData.liftRegTarget)||0; const lRA = Number(monthData.liftRegAchieve)||0;
+            const lRPD = Number(monthData.liftRegPrevDue)||0; const lRC = Number(monthData.liftRegCollection)||0;
 
-            document.getElementById('officer-id').value = key;
-            document.getElementById('officer-name').value = row.name;
+            const efFT = isTarget ? lFT : 0; const efFA = isAchieve ? lFA : 0; const efFPD = isPdue ? lFPD : 0; const efFC = isColl ? lFC : 0;
+            const efRT = isTarget ? lRT : 0; const efRA = isAchieve ? lRA : 0; const efRPD = isPdue ? lRPD : 0; const efRC = isColl ? lRC : 0;
 
-            document.getElementById('reg-value-target').value = mData.regValueTarget || '';
-            document.getElementById('reg-value-achieve').value = mData.regValueAchieve || '';
-            document.getElementById('fan-value-target').value = mData.fanValueTarget || '';
-            document.getElementById('fan-value-achieve').value = mData.fanValueAchieve || '';
-
-            document.getElementById('daily-value-target').value = dData.dailyValueTarget || '';
-            document.getElementById('daily-value-achieve').value = dData.dailyValueAchieve || '';
-            document.getElementById('delivery-value').value = dData.deliveryValue || '';
+            const fanDue = isCdue ? (efFPD + efFA - efFC) : 0; 
+            const regDue = isCdue ? (efRPD + efRA - efRC) : 0;
             
-            document.getElementById('pg-target').value = mData.pgTarget || '';
-            document.getElementById('pg-achieve').value = mData.pgAchieve || '';
-            document.getElementById('pg-lighting').value = dData.pgLighting || '';
-            document.getElementById('pg-accessories').value = dData.pgAccessories || '';
-            document.getElementById('pg-fan').value = dData.pgFan || '';
-
-            const activeData = (currentMode === 'daily') ? dData : mData;
-            document.getElementById('retail-target').value = activeData.retailTarget || '';
-            document.getElementById('retail-achieve').value = activeData.retailAchieve || '';
-            document.getElementById('memo-target').value = activeData.memoTarget || '';
-            document.getElementById('memo-achieve').value = activeData.memoAchieve || '';
+            const totT = efFT + efRT; const totA = efFA + efRA; const totPD = efFPD + efRPD; const totC = efFC + efRC; 
+            const grandDue = isCdue ? (fanDue + regDue) : 0;
             
-            document.getElementById('form-title').innerText = "ফিল্ড অফিসার তথ্য সম্পাদনা করুন";
-            document.getElementById('submit-btn').innerText = "আপডেট করুন";
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            sumFT+=efFT; sumFA+=efFA; sumFPD+=efFPD; sumFC+=efFC; sumFCD+=fanDue;
+            sumRT+=efRT; sumRA+=efRA; sumRPD+=efRPD; sumRC+=efRC; sumRCD+=regDue;
+            sumTotT+=totT; sumTotA+=totA; sumTotPD+=totPD; sumTotC+=totC; sumTotCD+=grandDue;
+
+            fanBody.innerHTML += `<tr>
+                <td class="col-fixed-no" style="font-weight:700; background:#f1f5f9;">${index}</td>
+                <td class="col-fixed-name" style="font-weight:600;">${row.name}</td>
+                <td class="col-target amount-td">${formatCurrency(efFT)}</td>
+                <td class="col-achieve amount-td" style="color:#009688;">${formatCurrency(efFA)}</td>
+                <td class="col-pdue amount-td" style="color:#64748b;">${formatCurrency(efFPD)}</td>
+                <td class="col-coll amount-td" style="color:#10b981;">${formatCurrency(efFC)}</td>
+                <td class="col-cdue amount-td" style="color:red; background:#fff5f5;">${formatCurrency(fanDue)}</td>
+                <td class="col-action"><button class="action-btn" onclick="editPoint('${key}')">${l.btnEdit}</button> <button class="action-btn" style="color:red;" onclick="deletePoint('${key}')">${l.btnDelete}</button></td>
+            </tr>`;
+
+            regBody.innerHTML += `<tr>
+                <td class="col-fixed-no" style="font-weight:700; background:#f1f5f9;">${index}</td>
+                <td class="col-fixed-name" style="font-weight:600;">${row.name}</td>
+                <td class="col-target amount-td">${formatCurrency(efRT)}</td>
+                <td class="col-achieve amount-td" style="color:#4f46e5;">${formatCurrency(efRA)}</td>
+                <td class="col-pdue amount-td" style="color:#64748b;">${formatCurrency(efRPD)}</td>
+                <td class="col-coll amount-td" style="color:#10b981;">${formatCurrency(efRC)}</td>
+                <td class="col-cdue amount-td" style="color:red; background:#fff5f5;">${formatCurrency(regDue)}</td>
+                <td class="col-action"><button class="action-btn" onclick="editPoint('${key}')">${l.btnEdit}</button> <button class="action-btn" style="color:red;" onclick="deletePoint('${key}')">${l.btnDelete}</button></td>
+            </tr>`;
+
+            sumBody.innerHTML += `<tr>
+                <td class="col-fixed-no" style="font-weight:700; background:#f1f5f9;">${index}</td>
+                <td class="col-fixed-name" style="font-weight:600;">${row.name}</td>
+                <td class="col-target amount-td">${formatCurrency(totT)}</td>
+                <td class="col-achieve amount-td" style="color:#10b981;">${formatCurrency(totA)}</td>
+                <td class="col-pdue amount-td" style="color:#64748b;">${formatCurrency(totPD)}</td>
+                <td class="col-coll amount-td" style="color:#10b981;">${formatCurrency(totC)}</td>
+                <td class="col-cdue amount-td" style="color:red; background:#fff5f5;">${formatCurrency(grandDue)}</td>
+                <td class="col-action"><button class="action-btn" onclick="editPoint('${key}')">${l.btnEdit}</button> <button class="action-btn" style="color:red;" onclick="deletePoint('${key}')">${l.btnDelete}</button></td>
+            </tr>`;
+
+            combBody.innerHTML += `<tr>
+                <td class="col-fixed-no" style="font-weight:700; background:#f1f5f9;">${index}</td>
+                <td class="col-fixed-name" style="font-weight:600;">${row.name}</td>
+                <td class="col-target amount-td" style="background:#f0fdf4;">${formatCurrency(efFT)}</td>
+                <td class="col-achieve amount-td" style="background:#f0fdf4; color:#009688;">${formatCurrency(efFA)}</td>
+                <td class="col-pdue amount-td" style="background:#f0fdf4; color:#64748b;">${formatCurrency(efFPD)}</td>
+                <td class="col-coll amount-td" style="background:#f0fdf4; color:#10b981;">${formatCurrency(efFC)}</td>
+                <td class="col-cdue amount-td" style="background:#f0fdf4; color:red;">${formatCurrency(fanDue)}</td>
+                <td class="col-target amount-td" style="background:#eff6ff;">${formatCurrency(efRT)}</td>
+                <td class="col-achieve amount-td" style="background:#eff6ff; color:#4f46e5;">${formatCurrency(efRA)}</td>
+                <td class="col-pdue amount-td" style="background:#eff6ff; color:#64748b;">${formatCurrency(efRPD)}</td>
+                <td class="col-coll amount-td" style="background:#eff6ff; color:#10b981;">${formatCurrency(efRC)}</td>
+                <td class="col-cdue amount-td" style="background:#eff6ff; color:red;">${formatCurrency(regDue)}</td>
+                <td class="col-pdue amount-td" style="background:#fff7ed; color:#475569;">${formatCurrency(totPD)}</td>
+                <td class="col-coll amount-td" style="background:#fff7ed; color:#16a34a;">${formatCurrency(totC)}</td>
+                <td class="col-cdue amount-td" style="background:#fff7ed; color:red;">${formatCurrency(grandDue)}</td>
+                <td class="col-action"><button class="action-btn" onclick="editPoint('${key}')">${l.btnEdit}</button> <button class="action-btn" style="color:red;" onclick="deletePoint('${key}')">${l.btnDelete}</button></td>
+            </tr>`;
+            index++;
+        });
+
+        document.getElementById('point-fan-foot').innerHTML = `<tr><th colspan="2" style="text-align:right; padding-right:15px;">${l.total}</th><th class="col-target">${formatCurrency(sumFT)}</th><th class="col-achieve">${formatCurrency(sumFA)}</th><th class="col-pdue">${formatCurrency(sumFPD)}</th><th class="col-coll">${formatCurrency(sumFC)}</th><th class="col-cdue">${formatCurrency(sumFCD)}</th><th class="col-action"></th></tr>`;
+        document.getElementById('point-reg-foot').innerHTML = `<tr><th colspan="2" style="text-align:right; padding-right:15px;">${l.total}</th><th class="col-target">${formatCurrency(sumRT)}</th><th class="col-achieve">${formatCurrency(sumRA)}</th><th class="col-pdue">${formatCurrency(sumRPD)}</th><th class="col-coll">${formatCurrency(sumRC)}</th><th class="col-cdue">${formatCurrency(sumRCD)}</th><th class="col-action"></th></tr>`;
+        document.getElementById('point-sum-foot').innerHTML = `<tr><th colspan="2" style="text-align:right; padding-right:15px;">${l.total}</th><th class="col-target">${formatCurrency(sumTotT)}</th><th class="col-achieve">${formatCurrency(sumTotA)}</th><th class="col-pdue">${formatCurrency(sumTotPD)}</th><th class="col-coll">${formatCurrency(sumTotC)}</th><th class="col-cdue">${formatCurrency(sumTotCD)}</th><th class="col-action"></th></tr>`;
+        document.getElementById('point-combined-foot').innerHTML = `<tr><th colspan="2" style="text-align:right; padding-right:15px;">${l.total}</th><th class="col-target">${formatCurrency(sumFT)}</th><th class="col-achieve">${formatCurrency(sumFA)}</th><th class="col-pdue">${formatCurrency(sumFPD)}</th><th class="col-coll">${formatCurrency(sumFC)}</th><th class="col-cdue">${formatCurrency(sumFCD)}</th><th class="col-target">${formatCurrency(sumRT)}</th><th class="col-achieve">${formatCurrency(sumRA)}</th><th class="col-pdue">${formatCurrency(sumRPD)}</th><th class="col-coll">${formatCurrency(sumRC)}</th><th class="col-cdue">${formatCurrency(sumRCD)}</th><th class="col-pdue">${formatCurrency(sumTotPD)}</th><th class="col-coll">${formatCurrency(sumTotC)}</th><th class="col-cdue">${formatCurrency(sumTotCD)}</th><th class="col-action"></th></tr>`;
+    }
+
+    function savePoint(e) {
+        e.preventDefault();
+        const id = document.getElementById('point-id').value; const name = document.getElementById('point-name').value;
+        const lFT = Number(document.getElementById('lift-fan-target').value) || 0; const lFA = Number(document.getElementById('lift-fan-achieve').value) || 0;
+        const lFPD = Number(document.getElementById('lift-fan-prev-due').value) || 0; const lFC = Number(document.getElementById('lift-fan-collection').value) || 0;
+        const lRT = Number(document.getElementById('lift-reg-target').value) || 0; const lRA = Number(document.getElementById('lift-reg-achieve').value) || 0;
+        const lRPD = Number(document.getElementById('lift-reg-prev-due').value) || 0; const lRC = Number(document.getElementById('lift-reg-collection').value) || 0;
+        const monthlyData = { liftFanTarget:lFT, liftFanAchieve:lFA, liftFanPrevDue:lFPD, liftFanCollection:lFC, liftRegTarget:lRT, liftRegAchieve:lRA, liftRegPrevDue:lRPD, liftRegCollection:lRC };
+
+        if(id === '') { db.ref('points').push().set({ name: name, months: { [selectedMonth]: monthlyData } }); } 
+        else { db.ref('points/' + id + '/name').set(name); db.ref('points/' + id + '/months/' + selectedMonth).set(monthlyData);
+            document.getElementById('point-id').value = ''; document.getElementById('point-form-title').innerText = langDictionary[currentLang].ptFormAdd; document.getElementById('point-submit-btn').innerText = langDictionary[currentLang].btnSave;
+        }
+        document.getElementById('point-form').reset();
+    }
+
+    // Quick Add Collection Function
+    function addQuickCollection(e) {
+        e.preventDefault();
+        const pointId = document.getElementById('qc-point-select').value;
+        const cat = document.getElementById('qc-cat-select').value;
+        const addAmount = Number(document.getElementById('qc-amount').value) || 0;
+
+        if(!pointId || addAmount <= 0) return;
+
+        const point = pointsData[pointId];
+        if(!point) return;
+
+        let currentMonthData = (point.months && point.months[selectedMonth]) ? point.months[selectedMonth] : {
+            liftFanTarget:0, liftFanAchieve:0, liftFanPrevDue:0, liftFanCollection:0,
+            liftRegTarget:0, liftRegAchieve:0, liftRegPrevDue:0, liftRegCollection:0
+        };
+        
+        if(cat === 'fan') {
+            const current = Number(currentMonthData.liftFanCollection) || 0;
+            db.ref(`points/${pointId}/months/${selectedMonth}/liftFanCollection`).set(current + addAmount);
+        } else {
+            const current = Number(currentMonthData.liftRegCollection) || 0;
+            db.ref(`points/${pointId}/months/${selectedMonth}/liftRegCollection`).set(current + addAmount);
         }
 
-        function deleteOfficer(key) {
-            if (confirm("আপনি কি এই ফিল্ড অফিসারের তথ্য ডিলিট করতে চান?")) {
-                db.ref('field_officers/' + key).remove();
+        document.getElementById('quick-coll-form').reset();
+        alert(langDictionary[currentLang].qcSuccess || 'Collection added successfully!');
+    }
+
+    function editPoint(key) {
+        const item = pointsData[key];
+        const monthData = (item.months && item.months[selectedMonth]) ? item.months[selectedMonth] : { liftFanTarget:0, liftFanAchieve:0, liftFanPrevDue:0, liftFanCollection:0, liftRegTarget:0, liftRegAchieve:0, liftRegPrevDue:0, liftRegCollection:0 };
+        document.getElementById('point-id').value = key; document.getElementById('point-name').value = item.name;
+        document.getElementById('lift-fan-target').value = monthData.liftFanTarget||0; document.getElementById('lift-fan-achieve').value = monthData.liftFanAchieve||0; document.getElementById('lift-fan-prev-due').value = monthData.liftFanPrevDue||0; document.getElementById('lift-fan-collection').value = monthData.liftFanCollection||0;
+        document.getElementById('lift-reg-target').value = monthData.liftRegTarget||0; document.getElementById('lift-reg-achieve').value = monthData.liftRegAchieve||0; document.getElementById('lift-reg-prev-due').value = monthData.liftRegPrevDue||0; document.getElementById('lift-reg-collection').value = monthData.liftRegCollection||0;
+        document.getElementById('point-form-title').innerText = langDictionary[currentLang].ptFormEdit; document.getElementById('point-submit-btn').innerText = langDictionary[currentLang].btnUpdate;
+    }
+
+    function deletePoint(key) { if(confirm(langDictionary[currentLang].confirmDelPt)) db.ref('points/' + key).remove(); }
+
+    function saveOfficer(e) {
+        e.preventDefault();
+        const id = document.getElementById('officer-id').value; const name = document.getElementById('officer-name').value;
+        const fanTarget = Number(document.getElementById('officer-fan-target').value) || 0; const fanAchieve = Number(document.getElementById('officer-fan-achieve').value) || 0;
+        const regTarget = Number(document.getElementById('officer-reg-target').value) || 0; const regAchieve = Number(document.getElementById('officer-reg-achieve').value) || 0;
+        const monthlyData = { fanTarget, fanAchieve, regTarget, regAchieve };
+
+        if(id === '') { db.ref('officers').push().set({ name: name, months: { [selectedMonth]: monthlyData } }); } 
+        else { db.ref('officers/' + id + '/name').set(name); db.ref('officers/' + id + '/months/' + selectedMonth).set(monthlyData);
+            document.getElementById('officer-id').value = ''; document.getElementById('officer-form-title').innerText = langDictionary[currentLang].offFormAdd; document.getElementById('officer-submit-btn').innerText = langDictionary[currentLang].btnSave;
+        }
+        document.getElementById('officer-form').reset();
+    }
+
+    function editOfficer(key) {
+        const item = officersData[key];
+        const monthData = (item.months && item.months[selectedMonth]) ? item.months[selectedMonth] : { fanTarget: 0, fanAchieve: 0, regTarget: 0, regAchieve: 0 };
+        document.getElementById('officer-id').value = key; document.getElementById('officer-name').value = item.name;
+        document.getElementById('officer-fan-target').value = monthData.fanTarget || 0; document.getElementById('officer-fan-achieve').value = monthData.fanAchieve || 0;
+        document.getElementById('officer-reg-target').value = monthData.regTarget || 0; document.getElementById('officer-reg-achieve').value = monthData.regAchieve || 0;
+        document.getElementById('officer-form-title').innerText = langDictionary[currentLang].offFormEdit; document.getElementById('officer-submit-btn').innerText = langDictionary[currentLang].btnUpdate;
+    }
+
+    function deleteOfficer(key) { if(confirm(langDictionary[currentLang].confirmDelOff)) db.ref('officers/' + key).remove(); }
+
+    // TA/DA Save, Render, Edit, Delete
+    function saveTada(e) {
+        e.preventDefault();
+        const id = document.getElementById('tada-id').value;
+        const date = document.getElementById('tada-date').value;
+        const route = document.getElementById('tada-route').value;
+        const desc = document.getElementById('tada-desc').value;
+        const amount = Number(document.getElementById('tada-amount').value) || 0;
+        const monthStr = date.substring(0, 7); // Extract YYYY-MM from date
+
+        const payload = { date, route, description: desc, amount, month: monthStr };
+
+        if(id === '') {
+            db.ref('tada').push().set(payload);
+        } else {
+            db.ref('tada/' + id).set(payload);
+            document.getElementById('tada-id').value = '';
+            document.getElementById('tada-form-title').innerText = langDictionary[currentLang].tadaFormTitle;
+            document.getElementById('tada-submit-btn').innerText = langDictionary[currentLang].btnSave;
+        }
+        document.getElementById('tada-form').reset();
+    }
+
+    function renderTada(data) {
+        const tbody = document.getElementById('tada-body');
+        tbody.innerHTML = '';
+        let sumAmount = 0;
+        let index = 1;
+        const l = langDictionary[currentLang];
+
+        Object.keys(data).forEach(key => {
+            const row = data[key];
+            if(row.month === selectedMonth) {
+                sumAmount += Number(row.amount) || 0;
+                tbody.innerHTML += `<tr>
+                    <td class="col-fixed-no" style="font-weight:700; background:#f1f5f9;">${index++}</td>
+                    <td style="font-weight:600;">${row.date}</td>
+                    <td style="text-align: left; padding-left: 10px;">${row.route}</td>
+                    <td style="text-align: left; padding-left: 10px;">${row.description || '-'}</td>
+                    <td class="amount-td" style="color:var(--tada-color);">${formatCurrency(row.amount)}</td>
+                    <td class="col-action">
+                        <button class="action-btn" onclick="editTada('${key}')">${l.btnEdit}</button>
+                        <button class="action-btn" style="color:red;" onclick="deleteTada('${key}')">${l.btnDelete}</button>
+                    </td>
+                </tr>`;
             }
+        });
+        document.getElementById('tada-foot').innerHTML = `<tr><th colspan="4" style="text-align:right; padding-right:15px;">${l.total}</th><th class="amount-td" style="color:var(--tada-color);">${formatCurrency(sumAmount)}</th><th class="col-action"></th></tr>`;
+    }
+
+    function editTada(key) {
+        const row = tadaData[key];
+        document.getElementById('tada-id').value = key;
+        document.getElementById('tada-date').value = row.date;
+        document.getElementById('tada-route').value = row.route;
+        document.getElementById('tada-desc').value = row.description;
+        document.getElementById('tada-amount').value = row.amount;
+        
+        document.getElementById('tada-form-title').innerText = langDictionary[currentLang].tadaFormEdit;
+        document.getElementById('tada-submit-btn').innerText = langDictionary[currentLang].btnUpdate;
+    }
+
+    function deleteTada(key) {
+        if(confirm(langDictionary[currentLang].confirmDelTada)) {
+            db.ref('tada/' + key).remove();
         }
+    }
 
-        /* 📥 Excel (XLSX) ডাউনলোড ফাংশন */
-        function downloadExcelReport() {
-            const wb = XLSX.utils.book_new();
-            
-            if (currentMode === 'monthly' || currentMode === 'both') {
-                const tableMonthly = document.getElementById('tbl-monthly');
-                const wsMonthly = XLSX.utils.table_to_sheet(tableMonthly);
-                XLSX.utils.book_append_sheet(wb, wsMonthly, "Monthly Report");
-            }
+    function exportActiveViewToExcel(sectionId, fileNamePrefix) {
+        let activeWrapperId = ''; const views = ['separate', 'sum', 'combined'];
+        for(let view of views) { let el = document.getElementById(`${sectionId}-${view}-wrapper`); if(el && el.style.display !== 'none') { activeWrapperId = el.id; break; } }
+        if(!activeWrapperId) activeWrapperId = `${sectionId}-zoom-zone`; // Fallback for TA/DA
+        let activeWrapper = document.getElementById(activeWrapperId); let tables = activeWrapper.querySelectorAll('table'); let wb = XLSX.utils.book_new();
+        tables.forEach((table, index) => {
+            let clone = table.cloneNode(true); let actionHeaders = clone.querySelectorAll('.col-action'); actionHeaders.forEach(el => el.remove());
+            let ws = XLSX.utils.table_to_sheet(clone); let sheetName = tables.length > 1 ? (index === 0 ? "Fan Report" : "Regular Report") : "Report"; XLSX.utils.book_append_sheet(wb, ws, sheetName);
+        });
+        XLSX.writeFile(wb, `${fileNamePrefix}_${selectedMonth}.xlsx`);
+    }
 
-            if (currentMode === 'daily' || currentMode === 'both') {
-                const tableDaily = document.getElementById('tbl-daily');
-                const wsDaily = XLSX.utils.table_to_sheet(tableDaily);
-                XLSX.utils.book_append_sheet(wb, wsDaily, "Daily Report");
-            }
-
-            const activePeriod = currentMode === 'daily' ? selectedDate : selectedMonth;
-            const fileName = `Performance_Report_${currentMode}_${activePeriod}.xlsx`;
-
-            XLSX.writeFile(wb, fileName);
-        }
-
-        /* 📄 PDF ডাউনলোড ফাংশন */
-        function downloadPdfReport() {
-            document.fonts.ready.then(() => {
-                const zone = document.getElementById('table-only-container');
-                if (!zone) return;
-
-                const fullWidth = zone.scrollWidth;
-
-                html2canvas(zone, {
-                    scale: 2,
-                    useCORS: true,
-                    backgroundColor: '#ffffff',
-                    windowWidth: fullWidth + 100,
-                    onclone: (clonedDoc) => {
-                        const clonedZone = clonedDoc.getElementById('table-only-container');
-                        if (clonedZone) {
-                            clonedZone.style.margin = '0';
-                            clonedZone.style.padding = '16px';
-                            clonedZone.style.backgroundColor = '#ffffff';
-                            clonedZone.style.width = 'max-content';
-                        }
-
-                        const actionChk = document.getElementById('chk-col-action');
-                        if (!actionChk || !actionChk.checked) {
-                            const clonedActions = clonedDoc.querySelectorAll('.col-action');
-                            clonedActions.forEach(el => el.style.setProperty('display', 'none', 'important'));
-                        }
-
-                        const clonedSpans = clonedDoc.querySelectorAll('.hdr-text');
-                        clonedSpans.forEach(span => {
-                            span.style.color = '#ffffff';
-                            span.style.position = 'relative';
-                            span.style.zIndex = '999';
-                            span.style.display = 'inline-block';
-                        });
-                    }
-                }).then(canvas => {
-                    const imgData = canvas.toDataURL('image/png');
-                    const { jsPDF } = window.jspdf;
-
-                    const pdf = new jsPDF({
-                        orientation: 'landscape',
-                        unit: 'px',
-                        format: [canvas.width, canvas.height]
-                    });
-
-                    pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
-
-                    const activePeriod = currentMode === 'daily' ? selectedDate : selectedMonth;
-                    pdf.save(`Performance_Report_${currentMode}_${activePeriod}.pdf`);
-                }).catch(err => {
-                    console.error(err);
-                    alert("PDF তৈরিতে সমস্যা হয়েছে।");
-                });
-            });
-        }
-
-        function takeTableScreenshot(zoneId, filename) {
-            document.fonts.ready.then(() => {
-                const zone = document.getElementById(zoneId);
-                if (!zone) return;
-
-                const now = new Date();
-                const options = { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
-                const timeStr = 'তারিখ ও সময়: ' + now.toLocaleDateString('bn-BD', options);
-
-                const timeTags = zone.querySelectorAll('.screenshot-time-tag');
-                timeTags.forEach(tag => {
-                    tag.innerText = timeStr;
-                    tag.classList.remove('hidden');
-                });
-
-                const fullWidth = zone.scrollWidth;
-
-                html2canvas(zone, { 
-                    scale: 2, 
-                    useCORS: true,
-                    logging: false,
-                    backgroundColor: '#ffffff',
-                    windowWidth: fullWidth + 100, 
-                    onclone: (clonedDoc) => {
-                        const clonedZone = clonedDoc.getElementById(zoneId);
-                        if (clonedZone) {
-                            clonedZone.style.margin = '0';
-                            clonedZone.style.padding = '16px';
-                            clonedZone.style.backgroundColor = '#ffffff';
-                            clonedZone.style.width = 'max-content';
-                            clonedZone.style.minWidth = '100%';
-                            clonedZone.style.maxWidth = 'none';
-                            clonedZone.style.overflow = 'visible';
-                        }
-
-                        const clonedTables = clonedDoc.querySelectorAll('.custom-report-table');
-                        clonedTables.forEach(tbl => {
-                            tbl.style.width = 'max-content';
-                            tbl.style.minWidth = '100%';
-                            tbl.style.maxWidth = 'none';
-                            tbl.style.overflow = 'visible';
-                        });
-
-                        const actionChk = document.getElementById('chk-col-action');
-                        if (!actionChk || !actionChk.checked) {
-                            const clonedActions = clonedDoc.querySelectorAll('.col-action');
-                            clonedActions.forEach(el => el.style.setProperty('display', 'none', 'important'));
-                        }
-
-                        const allElements = clonedDoc.querySelectorAll('*');
-                        allElements.forEach(el => {
-                            if (el.classList.contains('main-hdr-bg')) {
-                                el.style.backgroundColor = '#0f766e';
-                                el.style.color = '#ffffff';
-                            } else if (el.tagName === 'TH') {
-                                el.style.backgroundColor = '#0d9488';
-                                el.style.color = '#ffffff';
-                                el.style.verticalAlign = 'middle';
-                            }
-                        });
-
-                        const clonedSpans = clonedDoc.querySelectorAll('.hdr-text');
-                        clonedSpans.forEach(span => {
-                            span.style.color = '#ffffff';
-                            span.style.position = 'relative';
-                            span.style.zIndex = '999';
-                            span.style.display = 'inline-block';
-                        });
-                    }
-                }).then(canvas => {
-                    timeTags.forEach(tag => tag.classList.add('hidden'));
-
-                    const activePeriod = currentMode === 'daily' ? selectedDate : selectedMonth;
-                    const link = document.createElement('a');
-                    link.download = `${filename}_${currentMode}_${activePeriod}.png`;
-                    link.href = canvas.toDataURL('image/png');
-                    link.click();
-                }).catch(err => {
-                    timeTags.forEach(tag => tag.classList.add('hidden'));
-                    console.error(err);
-                    alert("স্ক্রিনশট তৈরিতে সমস্যা হয়েছে।");
-                });
-            });
-        }
-    </script>
+    function takeTableScreenshot(zoneId, fileNamePrefix) {
+        const zoneElement = document.getElementById(zoneId); if(!zoneElement) return;
+        zoneElement.classList.add('hide-for-export'); const savedZoom = zoneElement.style.zoom; zoneElement.style.zoom = "1";
+        const wrappers = zoneElement.querySelectorAll('.table-outer-wrapper'); const originalStyles = [];
+        wrappers.forEach((wrapper) => { originalStyles.push({ overflowX: wrapper.style.overflowX, width: wrapper.style.width }); wrapper.style.overflowX = 'visible'; wrapper.style.width = 'max-content'; });
+        setTimeout(() => {
+            html2canvas(zoneElement, { useCORS: true, allowTaint: true, scale: 2, backgroundColor: "#ffffff", width: zoneElement.scrollWidth, height: zoneElement.scrollHeight, windowWidth: zoneElement.scrollWidth, windowHeight: zoneElement.scrollHeight }).then(canvas => {
+                wrappers.forEach((wrapper, index) => { wrapper.style.overflowX = originalStyles[index].overflowX; wrapper.style.width = originalStyles[index].width; });
+                zoneElement.style.zoom = savedZoom; zoneElement.classList.remove('hide-for-export');
+                const link = document.createElement('a'); link.download = `${fileNamePrefix}_${selectedMonth}.png`; link.href = canvas.toDataURL('image/png'); link.click();
+            }).catch(error => { console.error(error); alert(langDictionary[currentLang].errImg); wrappers.forEach((wrapper, index) => { wrapper.style.overflowX = originalStyles[index].overflowX; wrapper.style.width = originalStyles[index].width; }); zoneElement.style.zoom = savedZoom; zoneElement.classList.remove('hide-for-export'); });
+        }, 200);
+    }
+</script>
 
 </body>
 </html>
